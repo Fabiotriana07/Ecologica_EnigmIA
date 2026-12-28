@@ -1,0 +1,89 @@
+"""Orquesta la carga de datos demo. Cada paso es idempotente."""
+
+import shutil
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core import database
+from app.core.config import BASE_DIR, settings
+from app.core.database import utcnow
+from app.core.security import hash_password
+from app.models.user import User, UserRole
+
+DEMO_PASSWORD = "Demo1234!"
+
+DEMO_USERS = [
+    ("ana@demo.local", "Ana María Restrepo", "Ana María"),
+    ("carlos@demo.local", "Carlos Andrés Pérez", "Carlos"),
+    ("lucia@demo.local", "Lucía Fernanda Gómez", "Lucía"),
+    ("jorge@demo.local", "Jorge Iván Martínez", "Jorge"),
+    ("valentina@demo.local", "Valentina Ríos", "Valentina"),
+    ("andres@demo.local", "Andrés Felipe Castaño", "Andrés"),
+]
+
+
+def reset_database() -> None:
+    url = settings.database_url
+    database.engine.dispose()
+    if url.startswith("sqlite:///"):
+        path = Path(url.removeprefix("sqlite:///"))
+        for suffix in ("", "-wal", "-shm"):
+            candidate = Path(str(path) + suffix)
+            if candidate.exists():
+                candidate.unlink()
+    if settings.media_dir.exists():
+        shutil.rmtree(settings.media_dir, ignore_errors=True)
+    settings.media_dir.mkdir(parents=True, exist_ok=True)
+    cfg = Config(str(BASE_DIR / "alembic.ini"))
+    cfg.attributes["configure_logger"] = False
+    command.upgrade(cfg, "head")
+
+
+def _get_or_create_user(
+    db: Session, email: str, full_name: str, display: str, password: str, role: UserRole
+) -> tuple[User, bool]:
+    user = db.scalar(select(User).where(User.email == email))
+    if user:
+        return user, False
+    user = User(
+        email=email,
+        password_hash=hash_password(password),
+        full_name=full_name,
+        display_name=display,
+        role=role,
+        email_verified_at=utcnow(),
+    )
+    db.add(user)
+    db.flush()
+    return user, True
+
+
+def seed_users(db: Session) -> dict[str, int]:
+    created = 0
+    if settings.admin_password:
+        _, was_created = _get_or_create_user(
+            db,
+            settings.admin_email.lower(),
+            "Equipo Ecológica",
+            "Equipo Ecológica",
+            settings.admin_password,
+            UserRole.admin,
+        )
+        created += int(was_created)
+    for email, full_name, display in DEMO_USERS:
+        _, was_created = _get_or_create_user(
+            db, email, full_name, display, DEMO_PASSWORD, UserRole.user
+        )
+        created += int(was_created)
+    db.commit()
+    return {"usuarios creados": created}
+
+
+def run(db: Session, many: int = 0) -> dict[str, int]:
+    summary: dict[str, int] = {}
+    summary.update(seed_users(db))
+    return summary

@@ -1,8 +1,10 @@
 import type { ComponentType } from "react";
 import { createBrowserRouter } from "react-router";
 
+import { AccountLayout } from "@/app/layouts/AccountLayout";
 import { RootLayout } from "@/app/layouts/RootLayout";
 import { FullPageSpinner } from "@/components/common/States";
+import { GuestOnly, RequireAuth } from "@/features/auth/guards";
 import NotFoundPage from "@/pages/NotFoundPage";
 import RouteErrorPage from "@/pages/RouteErrorPage";
 
@@ -21,6 +23,32 @@ export const router = createBrowserRouter([
         errorElement: <RouteErrorPage />,
         children: [
           { index: true, lazy: page(() => import("@/pages/HomePage")) },
+          { path: "verificar", lazy: page(() => import("@/pages/auth/VerifyEmailPage")) },
+          { path: "restablecer", lazy: page(() => import("@/pages/auth/ResetPasswordPage")) },
+
+          {
+            element: <GuestOnly />,
+            children: [
+              { path: "ingresar", lazy: page(() => import("@/pages/auth/LoginPage")) },
+              { path: "registro", lazy: page(() => import("@/pages/auth/RegisterPage")) },
+              { path: "recuperar", lazy: page(() => import("@/pages/auth/ForgotPasswordPage")) },
+            ],
+          },
+
+          {
+            element: <RequireAuth />,
+            children: [
+              {
+                path: "cuenta",
+                element: <AccountLayout />,
+                children: [
+                  { index: true, lazy: page(() => import("@/pages/account/ProfilePage")) },
+                  { path: "seguridad", lazy: page(() => import("@/pages/account/SecurityPage")) },
+                ],
+              },
+            ],
+          },
+
           { path: "*", Component: NotFoundPage },
         ],
       },

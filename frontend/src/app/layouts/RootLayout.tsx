@@ -3,6 +3,7 @@ import { Outlet, ScrollRestoration } from "react-router";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { VerifyEmailBanner } from "@/components/layout/VerifyEmailBanner";
 
 export function RootLayout() {
   return (
@@ -14,6 +15,7 @@ export function RootLayout() {
         Saltar al contenido
       </a>
       <Header />
+      <VerifyEmailBanner />
       <main id="contenido" className="flex-1">
         <Outlet />
       </main>

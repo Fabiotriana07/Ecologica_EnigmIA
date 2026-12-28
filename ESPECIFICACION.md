@@ -1423,16 +1423,16 @@ Aceptación: ambos servidores arrancan; `/docs` carga; el inicio muestra header,
 ### Fase 1 — Cuentas y autenticación
 
 Backend
-- [ ] Modelos y migración: `users`, `refresh_tokens`, `user_tokens`.
-- [ ] `security.py` (Argon2id, JWT, tokens) y backends de correo (console, smtp) con plantillas de verificación y restablecimiento.
-- [ ] Endpoints de `/auth` y `/users/me` (sin avatar todavía si las imágenes no existen; el avatar puede cerrarse en la fase 2).
-- [ ] `get_current_user`, `get_optional_user`, `require_admin`; rate limits de auth; admin creado desde el seed.
-- [ ] Pruebas de auth de la sección 14.2.
+- [x] Modelos y migración: `users`, `refresh_tokens`, `user_tokens`.
+- [x] `security.py` (Argon2id, JWT, tokens) y backends de correo (console, smtp) con plantillas de verificación y restablecimiento.
+- [x] Endpoints de `/auth` y `/users/me` (sin avatar todavía si las imágenes no existen; el avatar puede cerrarse en la fase 2).
+- [x] `get_current_user`, `get_optional_user`, `require_admin`; rate limits de auth; admin creado desde el seed.
+- [x] Pruebas de auth de la sección 14.2.
 
 Frontend
-- [ ] Páginas `/ingresar`, `/registro`, `/recuperar`, `/restablecer`, `/verificar`.
-- [ ] `AuthProvider` con restauración silenciosa de sesión; refresh compartido; guardas `RequireAuth` y `RequireAdmin` con `next`.
-- [ ] Menú del avatar; `/cuenta` (perfil) y `/cuenta/seguridad` (contraseña, cerrar todas las sesiones, eliminar cuenta); banner de verificación.
+- [x] Páginas `/ingresar`, `/registro`, `/recuperar`, `/restablecer`, `/verificar`.
+- [x] `AuthProvider` con restauración silenciosa de sesión; refresh compartido; guardas `RequireAuth` y `RequireAdmin` con `next`.
+- [x] Menú del avatar; `/cuenta` (perfil) y `/cuenta/seguridad` (contraseña, cerrar todas las sesiones, eliminar cuenta); banner de verificación.
 
 Aceptación: registrarse → abrir el enlace impreso en la consola → verificar → entrar → recargar la página conserva la sesión → salir. Reusar una cookie de refresh vieja cierra todas las sesiones.
 
@@ -1581,3 +1581,7 @@ Quien implementa agrega aquí cada decisión que no esté en este documento o qu
 | 28/12/2026 | `uv` se usa como `python -m uv` (instalado con pip en el usuario). | No estaba en el PATH de Windows. |
 | 28/12/2026 | El proxy de Vite apunta a `127.0.0.1:8000`, no a `localhost`. | En Windows, Node puede resolver `localhost` a `::1` y Uvicorn escucha en IPv4. |
 | 28/12/2026 | `sonner.tsx` de shadcn reescrito sin `next-themes`. | El tema lo maneja la app; no se necesita esa dependencia. |
+| 28/12/2026 | `/auth/register` devuelve `TokenOut` (inicia sesión de una vez) en lugar de solo `{user}`. | Menos fricción: la persona entra directo y ve el aviso para verificar su correo. |
+| 28/12/2026 | `POST /users/me/password` devuelve `TokenOut`: revoca todas las sesiones y emite una nueva para el dispositivo actual. | Así no se cierra la sesión en el equipo desde donde se cambió la contraseña. |
+| 28/12/2026 | Cookie indicadora `eco_session=1` (no HttpOnly, sin datos) junto a la de refresh. | El frontend solo intenta restaurar la sesión al cargar si existe, y evita un 401 en cada visita anónima. |
+| 28/12/2026 | El avatar se implementa en la Fase 2, junto con el procesamiento de imágenes. | Reutiliza el mismo pipeline de Pillow. |

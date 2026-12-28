@@ -79,6 +79,18 @@ class Settings(BaseSettings):
         return self.env == "production"
 
     @property
+    def allowed_origins(self) -> list[str]:
+        """Origen del frontend; en desarrollo también su gemelo localhost ↔ 127.0.0.1."""
+        origin = self.frontend_origin.rstrip("/")
+        origins = [origin]
+        if not self.is_production:
+            if "localhost" in origin:
+                origins.append(origin.replace("localhost", "127.0.0.1"))
+            elif "127.0.0.1" in origin:
+                origins.append(origin.replace("127.0.0.1", "localhost"))
+        return origins
+
+    @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_mb * 1024 * 1024
 
