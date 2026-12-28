@@ -10,6 +10,7 @@ from app.schemas.public import ListingPage, PublicProfile, ReviewPage
 from app.services import listing_hooks
 from app.services.pagination import paginate
 from app.services.public_listings import seller_out, to_cards
+from app.services.sales import items_reused_by
 
 
 def get_public_user(db: Session, user_id: int) -> User:
@@ -25,7 +26,7 @@ def public_profile(db: Session, user_id: int) -> PublicProfile:
     return PublicProfile(
         **base.model_dump(),
         bio=user.bio,
-        items_reused=user.sales_count,
+        items_reused=items_reused_by(db, user.id),
     )
 
 

@@ -43,11 +43,13 @@ def favorite_ids(db: Session, viewer: User | None, listing_ids: list[int]) -> se
 
 def reused_totals(db: Session) -> tuple[int, float]:
     """(aparatos vendidos, kg reutilizados estimados)."""
-    return 0, 0.0
+    from app.services.sales import reused_totals as _totals
+
+    return _totals(db)
 
 
 def reviews_for_user(db: Session, user_id: int, page: int, page_size: int) -> "ReviewPage":
-    """Reseñas visibles recibidas por un usuario (se completa en la Fase 6)."""
-    from app.schemas.public import ReviewPage
+    """Reseñas visibles recibidas por un usuario."""
+    from app.services.sales import reviews_for_user as _reviews
 
-    return ReviewPage(items=[], total=0, page=page, page_size=page_size, pages=0)
+    return _reviews(db, user_id, page, page_size)

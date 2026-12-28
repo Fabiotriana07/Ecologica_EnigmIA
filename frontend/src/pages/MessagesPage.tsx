@@ -1,4 +1,8 @@
-import { MessagesSquare, ShieldCheck } from "lucide-react";
+import { MessagesSquare, ShieldCheck, Store } from "lucide-react";
+import { useState } from "react";
+
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { MarkSoldDialog } from "@/features/sales/MarkSoldDialog";
 import { toast } from "sonner";
 import { useParams } from "react-router";
 
@@ -24,6 +28,7 @@ function Thread({ conversationId }: { conversationId: number }) {
   const thread = useThread(conversationId);
   const offerAction = useOfferAction();
   const refreshChat = useRefreshChat();
+  const [selling, setSelling] = useState(false);
 
   if (
     thread.error === "not_found" ||
@@ -67,7 +72,28 @@ function Thread({ conversationId }: { conversationId: number }) {
   return (
     <>
       <title>{`Mensajes · ${conv.other_party.display_name} · Ecológica`}</title>
-      <ThreadHeader conversation={conv} onChanged={afterChange} />
+      <ThreadHeader
+        conversation={conv}
+        onChanged={afterChange}
+        extraActions={
+          conv.permissions.can_mark_sold ? (
+            <DropdownMenuItem onSelect={() => setSelling(true)}>
+              <Store aria-hidden="true" /> Marcar como vendida a {conv.other_party.display_name}
+            </DropdownMenuItem>
+          ) : null
+        }
+      />
+      {selling ? (
+        <MarkSoldDialog
+          open
+          onOpenChange={(open) => !open && setSelling(false)}
+          listingId={conv.listing.id}
+          listingTitle={conv.listing.title ?? ""}
+          price={conv.listing.price}
+          defaultBuyerId={conv.other_party.id}
+          onSold={afterChange}
+        />
+      ) : null}
       <div className="flex items-center gap-2 border-b bg-secondary/50 px-4 py-2 text-xs text-secondary-foreground">
         <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
         {SAFETY_NOTICE}

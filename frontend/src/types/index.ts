@@ -35,6 +35,9 @@ export type AppNotification = Schemas["NotificationOut"];
 export type NotificationPage = Schemas["NotificationPage"];
 export type Counters = Schemas["Counters"];
 
+export type Sale = Schemas["SaleOut"];
+export type SalePage = Schemas["SalePage"];
+
 /** Campo de la ficha técnica de una categoría (attribute_schema.fields[]). */
 export interface AttributeField {
   key: string;

@@ -12,10 +12,11 @@ import {
   Share2,
   ShieldAlert,
   Smartphone,
+  Store,
   Truck,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 
@@ -43,6 +44,7 @@ import { FavoriteButton } from "@/features/favorites/FavoriteButton";
 import { renderFavorite } from "@/features/favorites/favorite-action";
 import { ListingGrid } from "@/features/listings/components/ListingGrid";
 import { SellerCard } from "@/features/listings/components/SellerCard";
+import { MarkSoldDialog } from "@/features/sales/MarkSoldDialog";
 import { ApiError } from "@/lib/api";
 import { DELIVERY_LABELS, type DeliveryOption } from "@/lib/constants";
 import { formatDate, formatNumber, formatPrice, formatRelative } from "@/lib/format";
@@ -115,15 +117,31 @@ function Actions({ listing, compact = false }: { listing: ListingDetail; compact
   const location = useLocation();
   const navigate = useNavigate();
   const { status } = useAuth();
+  const [selling, setSelling] = useState(false);
   if (listing.is_owner) {
+    const sellable = ["active", "reserved", "paused"].includes(listing.status);
     return (
-      <div className="flex flex-col gap-2">
+      <div className={compact ? "flex gap-2" : "flex flex-col gap-2"}>
         {listing.permissions.can_edit ? (
           <Button asChild size="lg">
             <Link to={editListingPath(listing.id, 2)}>
-              <Pencil aria-hidden="true" /> Editar publicación
+              <Pencil aria-hidden="true" /> {compact ? "Editar" : "Editar publicación"}
             </Link>
           </Button>
+        ) : null}
+        {sellable && !compact ? (
+          <Button size="lg" variant="secondary" onClick={() => setSelling(true)}>
+            <Store aria-hidden="true" /> Marcar como vendida
+          </Button>
+        ) : null}
+        {selling ? (
+          <MarkSoldDialog
+            open
+            onOpenChange={(open) => !open && setSelling(false)}
+            listingId={listing.id}
+            listingTitle={listing.title ?? ""}
+            price={listing.price}
+          />
         ) : null}
         {!compact ? (
           <Button asChild variant="outline" size="lg">

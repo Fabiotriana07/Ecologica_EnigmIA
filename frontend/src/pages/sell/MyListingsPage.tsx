@@ -10,6 +10,7 @@ import {
   Play,
   Plus,
   RefreshCw,
+  Store,
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
@@ -45,6 +46,7 @@ import {
 } from "@/features/listings/api";
 import { StatusBadge } from "@/features/listings/components/badges";
 import { ListingPhoto } from "@/features/listings/components/ListingPhoto";
+import { MarkSoldDialog } from "@/features/sales/MarkSoldDialog";
 import { errorMessage } from "@/lib/api";
 import { type ListingStatus } from "@/lib/constants";
 import { formatNumber, formatPrice, formatRelative } from "@/lib/format";
@@ -64,6 +66,7 @@ const TABS: { status: ListingStatus | null; label: string }[] = [
 ];
 
 const EDITABLE = new Set(["draft", "active", "paused", "expired"]);
+const SELLABLE = new Set(["active", "reserved", "paused"]);
 const PUBLIC = new Set(["active", "reserved", "sold"]);
 
 function daysLeft(expiresAt: string | null | undefined): number | null {
@@ -75,11 +78,13 @@ function Row({
   item,
   onAction,
   onDelete,
+  onSell,
   busy,
 }: {
   item: MyListingItem;
   onAction: (action: ListingAction) => void;
   onDelete: () => void;
+  onSell: () => void;
   busy: boolean;
 }) {
   const left = item.status === "active" ? daysLeft(item.expires_at) : null;
@@ -184,6 +189,11 @@ function Row({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {SELLABLE.has(item.status) ? (
+                  <DropdownMenuItem onSelect={onSell}>
+                    <Store aria-hidden="true" /> Marcar como vendida
+                  </DropdownMenuItem>
+                ) : null}
                 {item.status === "active" ? (
                   <DropdownMenuItem onSelect={() => onAction("pause")}>
                     <Pause aria-hidden="true" /> Pausar
@@ -217,6 +227,7 @@ export default function MyListingsPage() {
   const action = useListingAction();
   const remove = useDeleteListing();
   const [toDelete, setToDelete] = useState<MyListingItem | null>(null);
+  const [toSell, setToSell] = useState<MyListingItem | null>(null);
 
   const counts = query.data?.counts ?? {};
   const totalAll = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -338,6 +349,7 @@ export default function MyListingsPage() {
                 busy={action.isPending}
                 onAction={(act) => void runAction(item, act)}
                 onDelete={() => setToDelete(item)}
+                onSell={() => setToSell(item)}
               />
             ))}
           </ul>
@@ -354,6 +366,16 @@ export default function MyListingsPage() {
           />
         </>
       )}
+
+      {toSell ? (
+        <MarkSoldDialog
+          open
+          onOpenChange={(open) => !open && setToSell(null)}
+          listingId={toSell.id}
+          listingTitle={toSell.title ?? ""}
+          price={toSell.price}
+        />
+      ) : null}
 
       <AlertDialog open={Boolean(toDelete)} onOpenChange={(open) => !open && setToDelete(null)}>
         <AlertDialogContent>

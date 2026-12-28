@@ -5,6 +5,7 @@ from app.models.chat import Conversation, Message, Offer
 from app.models.favorite import Favorite
 from app.models.listing import Listing, ListingImage, ListingView
 from app.models.notification import Notification
+from app.models.sale import Review, Sale
 from app.models.user import RefreshToken, User, UserToken
 
 __all__ = [
@@ -20,6 +21,8 @@ __all__ = [
     "Notification",
     "Offer",
     "RefreshToken",
+    "Review",
+    "Sale",
     "User",
     "UserToken",
 ]

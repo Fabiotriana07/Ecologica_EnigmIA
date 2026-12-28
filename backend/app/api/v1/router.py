@@ -10,6 +10,7 @@ from app.api.v1 import (
     listings,
     notifications,
     profiles,
+    sales,
     users,
 )
 
@@ -25,3 +26,4 @@ api_router.include_router(listings.router)
 api_router.include_router(favorites.router)
 api_router.include_router(conversations.router)
 api_router.include_router(notifications.router)
+api_router.include_router(sales.router)

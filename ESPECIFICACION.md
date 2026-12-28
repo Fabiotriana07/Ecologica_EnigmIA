@@ -1505,16 +1505,16 @@ Aceptación: en dos navegadores (normal e incógnito) dos usuarios conversan y v
 ### Fase 6 — Ventas, reseñas y reputación
 
 Backend
-- [ ] Modelos y migración: `sales`, `reviews`.
-- [ ] `mark-sold` con comprador o venta externa; `sales_count`; notificaciones `sale_completed` y `review_received`.
-- [ ] Reseñas con ventana de 30 días y recálculo de reputación; insignias.
-- [ ] `/me/purchases`, `/me/sales`; impacto real en `/stats/impact` y en el perfil.
-- [ ] Pruebas de ventas y reseñas de la sección 14.2.
+- [x] Modelos y migración: `sales`, `reviews`.
+- [x] `mark-sold` con comprador o venta externa; `sales_count`; notificaciones `sale_completed` y `review_received`.
+- [x] Reseñas con ventana de 30 días y recálculo de reputación; insignias.
+- [x] `/me/purchases`, `/me/sales`; impacto real en `/stats/impact` y en el perfil.
+- [x] Pruebas de ventas y reseñas de la sección 14.2.
 
 Frontend
-- [ ] Diálogo "Marcar como vendida" (lista de interesados o venta externa, precio final).
-- [ ] `/cuenta/compras` y `/cuenta/ventas` con "Calificar"; diálogo de reseña (estrellas accesibles con teclado + comentario).
-- [ ] `RatingStars` e insignias en `SellerCard` y perfil; pestaña de reseñas; `ImpactCounter` con datos reales.
+- [x] Diálogo "Marcar como vendida" (lista de interesados o venta externa, precio final).
+- [x] `/cuenta/compras` y `/cuenta/ventas` con "Calificar"; diálogo de reseña (estrellas accesibles con teclado + comentario).
+- [x] `RatingStars` e insignias en `SellerCard` y perfil; pestaña de reseñas; `ImpactCounter` con datos reales.
 
 Aceptación: tras marcar vendida con comprador, ambos reciben la invitación, cada uno califica una sola vez y el promedio del perfil cambia; el contador de impacto del inicio aumenta.
 
