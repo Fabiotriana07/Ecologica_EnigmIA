@@ -26,6 +26,7 @@ export const router = createBrowserRouter([
           { path: "explorar", lazy: page(() => import("@/pages/browse/ExplorePage")) },
           { path: "categoria/:slug", lazy: page(() => import("@/pages/browse/ExplorePage")) },
           { path: "p/:id/:slug?", lazy: page(() => import("@/pages/browse/ListingDetailPage")) },
+          { path: "u/:id", lazy: page(() => import("@/pages/PublicProfilePage")) },
           { path: "verificar", lazy: page(() => import("@/pages/auth/VerifyEmailPage")) },
           { path: "restablecer", lazy: page(() => import("@/pages/auth/ResetPasswordPage")) },
 
@@ -47,6 +48,7 @@ export const router = createBrowserRouter([
                 path: "mis-publicaciones",
                 lazy: page(() => import("@/pages/sell/MyListingsPage")),
               },
+              { path: "favoritos", lazy: page(() => import("@/pages/FavoritesPage")) },
               {
                 path: "cuenta",
                 element: <AccountLayout />,

@@ -1,11 +1,14 @@
 from fastapi import APIRouter
 
-from app.api.v1 import auth, browse, catalog, health, listings, users
+from app.api.v1 import auth, browse, catalog, favorites, health, listings, profiles, users
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
+# /users/me debe registrarse antes que /users/{user_id}
 api_router.include_router(users.router)
+api_router.include_router(profiles.router)
 api_router.include_router(catalog.router)
 api_router.include_router(browse.router)
 api_router.include_router(listings.router)
+api_router.include_router(favorites.router)

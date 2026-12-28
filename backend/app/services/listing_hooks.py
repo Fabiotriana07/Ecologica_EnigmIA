@@ -3,10 +3,15 @@
 Se completan en las fases siguientes; aquí viven para evitar dependencias circulares.
 """
 
+from typing import TYPE_CHECKING
+
 from sqlalchemy.orm import Session
 
 from app.models.listing import Listing
 from app.models.user import User
+
+if TYPE_CHECKING:
+    from app.schemas.public import ReviewPage
 
 
 def on_price_drop(db: Session, listing: Listing, old_price: int) -> None:
@@ -25,9 +30,18 @@ def conversation_counts(db: Session, listing_ids: list[int]) -> dict[int, int]:
 
 def favorite_ids(db: Session, viewer: User | None, listing_ids: list[int]) -> set[int]:
     """Ids de las publicaciones (de la lista) que el usuario tiene en favoritos."""
-    return set()
+    from app.services.favorites import favorite_ids as _favorite_ids
+
+    return _favorite_ids(db, viewer, listing_ids)
 
 
 def reused_totals(db: Session) -> tuple[int, float]:
     """(aparatos vendidos, kg reutilizados estimados)."""
     return 0, 0.0
+
+
+def reviews_for_user(db: Session, user_id: int, page: int, page_size: int) -> "ReviewPage":
+    """Reseñas visibles recibidas por un usuario (se completa en la Fase 6)."""
+    from app.schemas.public import ReviewPage
+
+    return ReviewPage(items=[], total=0, page=page, page_size=page_size, pages=0)

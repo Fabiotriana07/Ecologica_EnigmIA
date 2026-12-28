@@ -4,6 +4,7 @@ import { BottomNav } from "@/components/layout/BottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { VerifyEmailBanner } from "@/components/layout/VerifyEmailBanner";
+import { PendingFavorite } from "@/features/favorites/PendingFavorite";
 
 export function RootLayout() {
   return (
@@ -22,6 +23,7 @@ export function RootLayout() {
       <Footer />
       <BottomNav />
       <ScrollRestoration />
+      <PendingFavorite />
     </div>
   );
 }

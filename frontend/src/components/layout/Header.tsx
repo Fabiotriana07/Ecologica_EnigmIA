@@ -1,4 +1,4 @@
-import { Plus, Search } from "lucide-react";
+import { Heart, Plus, Search } from "lucide-react";
 import { Link } from "react-router";
 
 import { Logo } from "@/components/common/Logo";
@@ -24,6 +24,17 @@ export function Header() {
           </Button>
           {status === "authenticated" ? (
             <>
+              <Button
+                asChild
+                variant="ghost"
+                size="icon"
+                className="hidden sm:inline-flex"
+                aria-label="Mis favoritos"
+              >
+                <Link to="/favoritos">
+                  <Heart />
+                </Link>
+              </Button>
               <Button asChild className="hidden md:inline-flex">
                 <Link to="/vender">
                   <Plus aria-hidden="true" />

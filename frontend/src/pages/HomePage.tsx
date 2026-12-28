@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useImpact, useListings } from "@/features/browse/api";
 import { useCategories } from "@/features/catalog/api";
+import { renderFavorite } from "@/features/favorites/favorite-action";
 import { ListingGrid } from "@/features/listings/components/ListingGrid";
 import { EMPTY_FILTERS } from "@/features/search/filters";
 import { formatNumber, formatPrice } from "@/lib/format";
@@ -218,7 +219,12 @@ export default function HomePage() {
             </Link>
           </Button>
         </div>
-        <ListingGrid items={recent.data?.items} loading={recent.isPending} skeletons={8} />
+        <ListingGrid
+          items={recent.data?.items}
+          loading={recent.isPending}
+          skeletons={8}
+          renderAction={renderFavorite}
+        />
       </section>
 
       <section className="container-page pb-16" aria-labelledby="how-heading">

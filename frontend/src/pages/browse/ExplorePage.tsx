@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/sheet";
 import { useListings } from "@/features/browse/api";
 import { findCategory, useCategories } from "@/features/catalog/api";
+import { renderFavorite } from "@/features/favorites/favorite-action";
 import { ListingGrid } from "@/features/listings/components/ListingGrid";
 import { ActiveFilterChips } from "@/features/search/ActiveFilterChips";
 import { FilterPanel } from "@/features/search/FilterPanel";
@@ -226,6 +227,7 @@ export default function ExplorePage() {
                 items={data?.items}
                 loading={query.isPending}
                 dimmed={query.isPlaceholderData}
+                renderAction={renderFavorite}
               />
               {data ? (
                 <Pagination

@@ -21,6 +21,9 @@ export type ListingPage = Schemas["ListingPage"];
 export type ListingDetail = Schemas["ListingDetail"];
 export type Seller = Schemas["SellerOut"];
 export type Impact = Schemas["ImpactOut"];
+export type PublicProfile = Schemas["PublicProfile"];
+export type Review = Schemas["ReviewOut"];
+export type ReviewPage = Schemas["ReviewPage"];
 
 /** Campo de la ficha técnica de una categoría (attribute_schema.fields[]). */
 export interface AttributeField {

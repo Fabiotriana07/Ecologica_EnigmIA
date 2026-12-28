@@ -86,6 +86,30 @@ class ListingDetail(ListingCard):
     sold_at: datetime | None = None
 
 
+class PublicProfile(SellerOut):
+    bio: str | None
+    items_reused: int
+
+
+class ReviewOut(Schema):
+    id: int
+    rating: int
+    comment: str | None
+    reviewer_name: str
+    reviewer_avatar_url: str | None
+    reviewee_role: str
+    listing_title: str | None
+    created_at: datetime
+
+
+class ReviewPage(Schema):
+    items: list[ReviewOut]
+    total: int
+    page: int
+    page_size: int
+    pages: int
+
+
 class ImpactOut(Schema):
     items_reused: int
     kg_reused: float

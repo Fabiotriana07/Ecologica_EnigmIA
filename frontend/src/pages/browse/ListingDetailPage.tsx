@@ -27,6 +27,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/features/auth/auth-context";
 import { useListing, useSimilar } from "@/features/browse/api";
 import {
   ConditionBadge,
@@ -35,6 +36,8 @@ import {
   StatusBadge,
 } from "@/features/listings/components/badges";
 import { Gallery } from "@/features/listings/components/Gallery";
+import { FavoriteButton } from "@/features/favorites/FavoriteButton";
+import { renderFavorite } from "@/features/favorites/favorite-action";
 import { ListingGrid } from "@/features/listings/components/ListingGrid";
 import { SellerCard } from "@/features/listings/components/SellerCard";
 import { ApiError } from "@/lib/api";
@@ -107,6 +110,7 @@ function share(listing: ListingDetail) {
 
 function Actions({ listing, compact = false }: { listing: ListingDetail; compact?: boolean }) {
   const location = useLocation();
+  const { status } = useAuth();
   if (listing.is_owner) {
     return (
       <div className="flex flex-col gap-2">
@@ -134,7 +138,7 @@ function Actions({ listing, compact = false }: { listing: ListingDetail; compact
             <MessageCircle aria-hidden="true" /> Escribir por WhatsApp
           </a>
         </Button>
-      ) : listing.permissions.can_contact ? (
+      ) : listing.permissions.can_contact && status === "anonymous" ? (
         <Button asChild size="lg" variant="outline">
           <Link to={`/ingresar?next=${next}`}>
             <MessageCircle aria-hidden="true" /> Ingresa para contactar
@@ -316,7 +320,7 @@ export default function ListingDetailPage() {
       {similar.data?.length ? (
         <section className="mt-14">
           <h2 className="mb-5 text-2xl font-bold">Publicaciones parecidas</h2>
-          <ListingGrid items={similar.data.slice(0, 4)} />
+          <ListingGrid items={similar.data.slice(0, 4)} renderAction={renderFavorite} />
         </section>
       ) : null}
 
@@ -392,16 +396,25 @@ function MainInfo({ listing }: { listing: ListingDetail }) {
               </span>
             ) : null}
           </span>
-          <button
-            type="button"
-            onClick={() => share(listing)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 font-medium text-foreground hover:bg-muted"
-          >
-            <Share2 className="size-4" aria-hidden="true" /> Compartir
-          </button>
+          <span className="flex items-center gap-1">
+            {listing.permissions.can_favorite ? (
+              <FavoriteButton
+                listingId={listing.id}
+                isFavorite={Boolean(listing.is_favorite)}
+                variant="inline"
+              />
+            ) : null}
+            <button
+              type="button"
+              onClick={() => share(listing)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 font-medium text-foreground hover:bg-muted"
+            >
+              <Share2 className="size-4" aria-hidden="true" /> Compartir
+            </button>
+          </span>
         </div>
       </div>
-      <SellerCard seller={listing.seller} linkable={false} />
+      <SellerCard seller={listing.seller} />
     </div>
   );
 }

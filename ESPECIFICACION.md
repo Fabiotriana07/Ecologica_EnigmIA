@@ -1473,15 +1473,15 @@ Aceptación: "television samsung" encuentra "Televisión Samsung 50''"; los filt
 ### Fase 4 — Favoritos y perfiles públicos
 
 Backend
-- [ ] `favorites`, `is_favorite` en tarjetas y detalle, contador atómico.
-- [ ] `/users/{id}`, `/users/{id}/listings`, `/users/{id}/reviews` (vacío hasta la fase 6).
-- [ ] Baja de precio (`previous_price`, `price_dropped_at`); la notificación se conecta en la fase 5.
+- [x] `favorites`, `is_favorite` en tarjetas y detalle, contador atómico.
+- [x] `/users/{id}`, `/users/{id}/listings`, `/users/{id}/reviews` (vacío hasta la fase 6).
+- [x] Baja de precio (`previous_price`, `price_dropped_at`); la notificación se conecta en la fase 5.
 
 Frontend
-- [ ] Favorito optimista en tarjeta y detalle (pide iniciar sesión si no hay sesión y vuelve a la misma página).
-- [ ] `/favoritos` con "Deshacer".
-- [ ] `/u/:id` y `SellerCard` enlazado al perfil.
-- [ ] Badge "Bajó de precio" con precio anterior tachado.
+- [x] Favorito optimista en tarjeta y detalle (pide iniciar sesión si no hay sesión y vuelve a la misma página).
+- [x] `/favoritos` con "Deshacer".
+- [x] `/u/:id` y `SellerCard` enlazado al perfil.
+- [x] Badge "Bajó de precio" con precio anterior tachado.
 
 Aceptación: el corazón responde al instante y revierte si falla; un visitante que toca el corazón vuelve, tras entrar, a la misma publicación ya marcada.
 

@@ -47,6 +47,18 @@ export function ListingCard({
         <div className="pointer-events-none absolute top-2.5 left-2.5">
           <ConditionBadge condition={listing.condition} className="shadow-xs" />
         </div>
+        {dropped ? (
+          <span className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-full bg-highlight px-2 py-0.5 text-[11px] font-semibold text-highlight-foreground shadow-xs">
+            Bajó de precio
+          </span>
+        ) : null}
+        {listing.status === "sold" || listing.status === "reserved" ? (
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/55">
+            <span className="rounded-full bg-foreground px-3 py-1 text-xs font-semibold text-background">
+              {listing.status === "sold" ? "Vendido" : "Reservado"}
+            </span>
+          </span>
+        ) : null}
         {listing.images_count > 1 ? (
           <span className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">
             <Images className="size-3" aria-hidden="true" />
