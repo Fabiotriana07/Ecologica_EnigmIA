@@ -49,6 +49,12 @@ export const router = createBrowserRouter([
                 lazy: page(() => import("@/pages/sell/MyListingsPage")),
               },
               { path: "favoritos", lazy: page(() => import("@/pages/FavoritesPage")) },
+              { path: "mensajes", lazy: page(() => import("@/pages/MessagesPage")) },
+              { path: "mensajes/:id", lazy: page(() => import("@/pages/MessagesPage")) },
+              {
+                path: "notificaciones",
+                lazy: page(() => import("@/pages/NotificationsPage")),
+              },
               {
                 path: "cuenta",
                 element: <AccountLayout />,

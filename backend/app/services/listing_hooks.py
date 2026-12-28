@@ -16,16 +16,22 @@ if TYPE_CHECKING:
 
 def on_price_drop(db: Session, listing: Listing, old_price: int) -> None:
     """Se llama dentro de la transacción cuando baja el precio de una publicación activa."""
-    return None
+    from app.services.offers import notify_price_drop
+
+    notify_price_drop(db, listing, old_price)
 
 
 def on_listing_unavailable(db: Session, listing: Listing) -> None:
     """Se llama cuando una publicación deja de estar disponible (eliminada, oculta, vendida)."""
-    return None
+    from app.services.offers import close_offers_for_unavailable
+
+    close_offers_for_unavailable(db, listing)
 
 
 def conversation_counts(db: Session, listing_ids: list[int]) -> dict[int, int]:
-    return {}
+    from app.services.chat import conversation_counts as _counts
+
+    return _counts(db, listing_ids)
 
 
 def favorite_ids(db: Session, viewer: User | None, listing_ids: list[int]) -> set[int]:

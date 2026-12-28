@@ -25,6 +25,16 @@ export type PublicProfile = Schemas["PublicProfile"];
 export type Review = Schemas["ReviewOut"];
 export type ReviewPage = Schemas["ReviewPage"];
 
+export type ConversationSummary = Schemas["ConversationSummary"];
+export type ConversationDetail = Schemas["ConversationDetail"];
+export type ConversationPage = Schemas["ConversationPage"];
+export type ChatMessage = Schemas["MessageOut"];
+export type Offer = Schemas["OfferOut"];
+export type InterestedBuyer = Schemas["InterestedBuyer"];
+export type AppNotification = Schemas["NotificationOut"];
+export type NotificationPage = Schemas["NotificationPage"];
+export type Counters = Schemas["Counters"];
+
 /** Campo de la ficha técnica de una categoría (attribute_schema.fields[]). */
 export interface AttributeField {
   key: string;

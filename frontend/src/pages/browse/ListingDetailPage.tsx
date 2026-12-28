@@ -3,6 +3,7 @@ import {
   Calendar,
   Clock,
   Eye,
+  HandCoins,
   Heart,
   MapPin,
   MessageCircle,
@@ -10,6 +11,7 @@ import {
   ShieldCheck,
   Share2,
   ShieldAlert,
+  Smartphone,
   Truck,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -29,6 +31,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/auth-context";
 import { useListing, useSimilar } from "@/features/browse/api";
+import { ContactDialog, OfferDialog } from "@/features/chat/components/ChatDialogs";
 import {
   ConditionBadge,
   FunctionalBadge,
@@ -110,6 +113,7 @@ function share(listing: ListingDetail) {
 
 function Actions({ listing, compact = false }: { listing: ListingDetail; compact?: boolean }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const { status } = useAuth();
   if (listing.is_owner) {
     return (
@@ -130,19 +134,51 @@ function Actions({ listing, compact = false }: { listing: ListingDetail; compact
     );
   }
   const next = encodeURIComponent(location.pathname);
-  return (
-    <div className="flex flex-col gap-2">
-      {listing.whatsapp_url ? (
-        <Button asChild size="lg" variant={compact ? "default" : "outline"}>
-          <a href={listing.whatsapp_url} target="_blank" rel="noopener noreferrer">
-            <MessageCircle aria-hidden="true" /> Escribir por WhatsApp
-          </a>
-        </Button>
-      ) : listing.permissions.can_contact && status === "anonymous" ? (
-        <Button asChild size="lg" variant="outline">
+  const { permissions } = listing;
+  if (!permissions.can_contact) return null;
+
+  if (status !== "authenticated") {
+    return (
+      <div className="flex flex-col gap-2">
+        <Button asChild size="lg">
           <Link to={`/ingresar?next=${next}`}>
-            <MessageCircle aria-hidden="true" /> Ingresa para contactar
+            <MessageCircle aria-hidden="true" /> {compact ? "Contactar" : "Ingresa para contactar"}
           </Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const minOffer = listing.price ? Math.ceil((listing.price * 0.5) / 1000) * 1000 : 0;
+  return (
+    <div className={compact ? "flex gap-2" : "flex flex-col gap-2"}>
+      <ContactDialog
+        listingId={listing.id}
+        listingTitle={listing.title ?? ""}
+        trigger={
+          <Button size="lg" className={compact ? "" : "w-full"}>
+            <MessageCircle aria-hidden="true" /> {compact ? "Contactar" : "Escribir al vendedor"}
+          </Button>
+        }
+      />
+      {!compact && permissions.can_offer && listing.price ? (
+        <OfferDialog
+          listingId={listing.id}
+          price={listing.price}
+          minOffer={minOffer}
+          onDone={(conversationId) => navigate(`/mensajes/${conversationId}`)}
+          trigger={
+            <Button size="lg" variant="outline" className="w-full">
+              <HandCoins aria-hidden="true" /> Hacer una oferta
+            </Button>
+          }
+        />
+      ) : null}
+      {!compact && listing.whatsapp_url ? (
+        <Button asChild size="lg" variant="ghost">
+          <a href={listing.whatsapp_url} target="_blank" rel="noopener noreferrer">
+            <Smartphone aria-hidden="true" /> Escribir por WhatsApp
+          </a>
         </Button>
       ) : null}
     </div>

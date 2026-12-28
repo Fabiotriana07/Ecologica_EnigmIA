@@ -1488,17 +1488,17 @@ Aceptación: el corazón responde al instante y revierte si falla; un visitante 
 ### Fase 5 — Mensajes, ofertas y notificaciones
 
 Backend
-- [ ] Modelos y migración: `conversations`, `messages`, `offers`, `notifications`.
-- [ ] Servicios de chat, ofertas y notificaciones (con agrupación) y `/me/counters`.
-- [ ] Reserva y quitar reserva; `/listings/{id}/interested`.
-- [ ] Tareas periódicas: vencimiento de ofertas y publicaciones, avisos de vencimiento; notificación `price_drop`.
-- [ ] Pruebas de chat y ofertas de la sección 14.2.
+- [x] Modelos y migración: `conversations`, `messages`, `offers`, `notifications`.
+- [x] Servicios de chat, ofertas y notificaciones (con agrupación) y `/me/counters`.
+- [x] Reserva y quitar reserva; `/listings/{id}/interested`.
+- [x] Tareas periódicas: vencimiento de ofertas y publicaciones, avisos de vencimiento; notificación `price_drop`.
+- [x] Pruebas de chat y ofertas de la sección 14.2.
 
 Frontend
-- [ ] "Contactar" (diálogo con respuestas rápidas) → conversación.
-- [ ] `/mensajes` de dos paneles, polling con `after_id`, envío optimista, burbujas de oferta y de sistema, aviso de seguridad.
-- [ ] Diálogo "Hacer oferta" con validación de monto mínimo.
-- [ ] Badges del header, `NotificationBell` y `/notificaciones`.
+- [x] "Contactar" (diálogo con respuestas rápidas) → conversación.
+- [x] `/mensajes` de dos paneles, polling con `after_id`, envío optimista, burbujas de oferta y de sistema, aviso de seguridad.
+- [x] Diálogo "Hacer oferta" con validación de monto mínimo.
+- [x] Badges del header, `NotificationBell` y `/notificaciones`.
 
 Aceptación: en dos navegadores (normal e incógnito) dos usuarios conversan y ven los mensajes nuevos en ≤ 5 s; aceptar una oferta reserva la publicación y rechaza las demás con aviso; los badges se actualizan en ≤ 30 s.
 
@@ -1597,3 +1597,6 @@ Quien implementa agrega aquí cada decisión que no esté en este documento o qu
 | 28/12/2026 | Sinónimos de búsqueda por prefijo (`tv`, `televisor` y `televisión` → `televis*`). | Así «TV» o «televisor» encuentran «Televisión» y viceversa. |
 | 28/12/2026 | En desarrollo en Windows, Uvicorn corre sin `--reload`. | El recargador de WatchFiles se quedaba colgado sirviendo código viejo. |
 | 28/12/2026 | El botón de contactar del detalle llega en la Fase 5; mientras tanto se muestran WhatsApp (si aplica) o «Ingresa para contactar». | Depende de la mensajería. |
+| 28/12/2026 | `/me/counters` cuenta conversaciones con mensajes sin leer (no mensajes sueltos). | Es lo que muestra el badge del header. |
+| 28/12/2026 | Los mensajes del sistema causados por una acción propia (aceptar, reservar…) no cuentan como no leídos para quien la hizo. | Evita badges falsos. |
+| 28/12/2026 | El hilo resincroniza los 50 mensajes recientes cuando llega un evento de oferta o reserva. | El sondeo con `after_id` solo trae mensajes nuevos y no actualizaba el estado de ofertas anteriores. |

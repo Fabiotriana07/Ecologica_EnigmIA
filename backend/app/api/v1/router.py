@@ -1,6 +1,17 @@
 from fastapi import APIRouter
 
-from app.api.v1 import auth, browse, catalog, favorites, health, listings, profiles, users
+from app.api.v1 import (
+    auth,
+    browse,
+    catalog,
+    conversations,
+    favorites,
+    health,
+    listings,
+    notifications,
+    profiles,
+    users,
+)
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health.router)
@@ -12,3 +23,5 @@ api_router.include_router(catalog.router)
 api_router.include_router(browse.router)
 api_router.include_router(listings.router)
 api_router.include_router(favorites.router)
+api_router.include_router(conversations.router)
+api_router.include_router(notifications.router)

@@ -5,8 +5,10 @@ import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { VerifyEmailBanner } from "@/components/layout/VerifyEmailBanner";
 import { PendingFavorite } from "@/features/favorites/PendingFavorite";
+import { useCounters } from "@/features/notifications/api";
 
 export function RootLayout() {
+  const counters = useCounters();
   return (
     <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
       <a
@@ -21,7 +23,7 @@ export function RootLayout() {
         <Outlet />
       </main>
       <Footer />
-      <BottomNav />
+      <BottomNav unreadMessages={counters.data?.unread_messages ?? 0} />
       <ScrollRestoration />
       <PendingFavorite />
     </div>
