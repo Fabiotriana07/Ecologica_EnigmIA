@@ -23,6 +23,9 @@ export const router = createBrowserRouter([
         errorElement: <RouteErrorPage />,
         children: [
           { index: true, lazy: page(() => import("@/pages/HomePage")) },
+          { path: "explorar", lazy: page(() => import("@/pages/browse/ExplorePage")) },
+          { path: "categoria/:slug", lazy: page(() => import("@/pages/browse/ExplorePage")) },
+          { path: "p/:id/:slug?", lazy: page(() => import("@/pages/browse/ListingDetailPage")) },
           { path: "verificar", lazy: page(() => import("@/pages/auth/VerifyEmailPage")) },
           { path: "restablecer", lazy: page(() => import("@/pages/auth/ResetPasswordPage")) },
 

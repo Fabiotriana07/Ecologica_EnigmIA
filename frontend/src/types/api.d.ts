@@ -296,6 +296,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/locations/cities/{city_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Una ciudad */
+    get: operations["city_api_v1_locations_cities__city_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/locations/cities": {
     parameters: {
       query?: never;
@@ -320,10 +337,67 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /**
+     * Buscar publicaciones activas
+     * @description Listas separadas por coma en condition, functional_status y delivery. Filtros de ficha técnica con una categoría hoja: attr_<clave>=valor (selección: varias opciones separadas por |; booleano: true/false) y attr_<clave>_min / _max para números.
+     */
+    get: operations["search_api_v1_listings_get"];
     put?: never;
     /** Crear un borrador */
     post: operations["create_listing_api_v1_listings_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/listings/{listing_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Detalle de una publicación (registra la vista) */
+    get: operations["detail_api_v1_listings__listing_id__get"];
+    put?: never;
+    post?: never;
+    /** Eliminar (borrado lógico) */
+    delete: operations["delete_listing_api_v1_listings__listing_id__delete"];
+    options?: never;
+    head?: never;
+    /** Editar */
+    patch: operations["update_listing_api_v1_listings__listing_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/listings/{listing_id}/similar": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Publicaciones parecidas */
+    get: operations["similar_api_v1_listings__listing_id__similar_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/stats/impact": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Impacto ecológico estimado */
+    get: operations["impact_api_v1_stats_impact_get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -362,24 +436,6 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
-    trace?: never;
-  };
-  "/api/v1/listings/{listing_id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    /** Eliminar (borrado lógico) */
-    delete: operations["delete_listing_api_v1_listings__listing_id__delete"];
-    options?: never;
-    head?: never;
-    /** Editar */
-    patch: operations["update_listing_api_v1_listings__listing_id__patch"];
     trace?: never;
   };
   "/api/v1/listings/{listing_id}/publish": {
@@ -659,12 +715,145 @@ export interface components {
       /** Position */
       position: number;
     };
+    /** ImpactOut */
+    ImpactOut: {
+      /** Items Reused */
+      items_reused: number;
+      /** Kg Reused */
+      kg_reused: number;
+      /** Active Listings */
+      active_listings: number;
+    };
+    /** ListingCard */
+    ListingCard: {
+      /** Id */
+      id: number;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string | null;
+      /** Price */
+      price: number | null;
+      /** Previous Price */
+      previous_price: number | null;
+      /** Is Negotiable */
+      is_negotiable: boolean;
+      condition: components["schemas"]["Condition"] | null;
+      functional_status: components["schemas"]["FunctionalStatus"] | null;
+      status: components["schemas"]["ListingStatus"];
+      cover: components["schemas"]["CoverOut"] | null;
+      /** Images Count */
+      images_count: number;
+      city: components["schemas"]["CityOut"] | null;
+      category: components["schemas"]["CategoryRef"];
+      /** Published At */
+      published_at: string | null;
+      /**
+       * Is Favorite
+       * @default false
+       */
+      is_favorite: boolean;
+    };
     /** ListingCreate */
     ListingCreate: {
       /** Category Id */
       category_id: number;
       /** Title */
       title?: string | null;
+    };
+    /** ListingDetail */
+    ListingDetail: {
+      /** Id */
+      id: number;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string | null;
+      /** Price */
+      price: number | null;
+      /** Previous Price */
+      previous_price: number | null;
+      /** Is Negotiable */
+      is_negotiable: boolean;
+      condition: components["schemas"]["Condition"] | null;
+      functional_status: components["schemas"]["FunctionalStatus"] | null;
+      status: components["schemas"]["ListingStatus"];
+      cover: components["schemas"]["CoverOut"] | null;
+      /** Images Count */
+      images_count: number;
+      city: components["schemas"]["CityOut"] | null;
+      category: components["schemas"]["CategoryRef"];
+      /** Published At */
+      published_at: string | null;
+      /**
+       * Is Favorite
+       * @default false
+       */
+      is_favorite: boolean;
+      /** Description */
+      description: string | null;
+      /** Brand */
+      brand: string | null;
+      /** Model */
+      model: string | null;
+      /** Year */
+      year: number | null;
+      /** Fault Description */
+      fault_description: string | null;
+      /** Attributes */
+      attributes: components["schemas"]["ResolvedAttribute"][];
+      /** Breadcrumbs */
+      breadcrumbs: components["schemas"]["CategoryRef"][];
+      /** Delivery Options */
+      delivery_options: components["schemas"]["DeliveryOption"][];
+      /** Warranty Days */
+      warranty_days: number | null;
+      /** Neighborhood */
+      neighborhood: string | null;
+      /** Images */
+      images: components["schemas"]["ImageOut"][];
+      seller: components["schemas"]["SellerOut"];
+      /** Views Count */
+      views_count: number;
+      /** Favorites Count */
+      favorites_count: number;
+      /** Is Owner */
+      is_owner: boolean;
+      permissions: components["schemas"]["ListingPermissions"];
+      /** Whatsapp Url */
+      whatsapp_url: string | null;
+      /** Expires At */
+      expires_at?: string | null;
+      /** Hidden Reason */
+      hidden_reason?: string | null;
+      /** Sold At */
+      sold_at?: string | null;
+    };
+    /** ListingPage */
+    ListingPage: {
+      /** Items */
+      items: components["schemas"]["ListingCard"][];
+      /** Total */
+      total: number;
+      /** Page */
+      page: number;
+      /** Page Size */
+      page_size: number;
+      /** Pages */
+      pages: number;
+    };
+    /** ListingPermissions */
+    ListingPermissions: {
+      /** Can Contact */
+      can_contact: boolean;
+      /** Can Offer */
+      can_offer: boolean;
+      /** Can Favorite */
+      can_favorite: boolean;
+      /** Can Edit */
+      can_edit: boolean;
+      /** Can Report */
+      can_report: boolean;
     };
     /**
      * ListingStatus
@@ -861,6 +1050,43 @@ export interface components {
       token: string;
       /** New Password */
       new_password: string;
+    };
+    /** ResolvedAttribute */
+    ResolvedAttribute: {
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+      /** Value */
+      value: unknown;
+      /** Display */
+      display: string;
+    };
+    /** SellerOut */
+    SellerOut: {
+      /** Id */
+      id: number;
+      /** Display Name */
+      display_name: string;
+      /** Avatar Url */
+      avatar_url: string | null;
+      /** City */
+      city: string | null;
+      /**
+       * Member Since
+       * Format: date-time
+       */
+      member_since: string;
+      /** Rating Avg */
+      rating_avg: number;
+      /** Rating Count */
+      rating_count: number;
+      /** Sales Count */
+      sales_count: number;
+      /** Active Listings */
+      active_listings: number;
+      /** Badges */
+      badges?: string[];
     };
     /** TokenOut */
     TokenOut: {
@@ -1489,6 +1715,37 @@ export interface operations {
       };
     };
   };
+  city_api_v1_locations_cities__city_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        city_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CityOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   cities_api_v1_locations_cities_get: {
     parameters: {
       query?: {
@@ -1507,6 +1764,52 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["CityOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  search_api_v1_listings_get: {
+    parameters: {
+      query?: {
+        q?: string | null;
+        category?: string | null;
+        department_id?: number | null;
+        city_id?: number | null;
+        price_min?: number | null;
+        price_max?: number | null;
+        /** @description like_new,good,fair,for_parts */
+        condition?: string | null;
+        functional_status?: string | null;
+        delivery?: string | null;
+        brand?: string | null;
+        negotiable?: boolean | null;
+        with_warranty?: boolean | null;
+        sort?: "relevance" | "recent" | "price_asc" | "price_desc" | "popular";
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListingPage"];
         };
       };
       /** @description Validation Error */
@@ -1553,40 +1856,7 @@ export interface operations {
       };
     };
   };
-  my_listings_api_v1_me_listings_get: {
-    parameters: {
-      query?: {
-        status?: components["schemas"]["ListingStatus"] | null;
-        page?: number;
-        page_size?: number;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Successful Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["MyListingsOut"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  my_listing_api_v1_me_listings__listing_id__get: {
+  detail_api_v1_listings__listing_id__get: {
     parameters: {
       query?: never;
       header?: never;
@@ -1603,7 +1873,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["OwnerListing"];
+          "application/json": components["schemas"]["ListingDetail"];
         };
       };
       /** @description Validation Error */
@@ -1660,6 +1930,121 @@ export interface operations {
         "application/json": components["schemas"]["ListingUpdate"];
       };
     };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OwnerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  similar_api_v1_listings__listing_id__similar_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        listing_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListingCard"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  impact_api_v1_stats_impact_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImpactOut"];
+        };
+      };
+    };
+  };
+  my_listings_api_v1_me_listings_get: {
+    parameters: {
+      query?: {
+        status?: components["schemas"]["ListingStatus"] | null;
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MyListingsOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  my_listing_api_v1_me_listings__listing_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        listing_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description Successful Response */
       200: {

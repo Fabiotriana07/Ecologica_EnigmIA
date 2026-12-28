@@ -1,6 +1,7 @@
 """Orquesta la carga de datos demo. Cada paso es idempotente."""
 
 import shutil
+import sqlite3
 from pathlib import Path
 
 from alembic import command
@@ -14,6 +15,7 @@ from app.core.database import utcnow
 from app.core.security import hash_password
 from app.models.user import User, UserRole
 from app.seed.catalog import load_categories, load_locations
+from app.seed.listings import seed_listings
 
 DEMO_PASSWORD = "Demo1234!"
 
@@ -25,6 +27,25 @@ DEMO_USERS = [
     ("valentina@demo.example.com", "Valentina Ríos", "Valentina"),
     ("andres@demo.example.com", "Andrés Felipe Castaño", "Andrés"),
 ]
+
+
+def _drop_all_tables(path: Path) -> None:
+    """Vacía la BD sin borrar el archivo (cuando está bloqueado por otro proceso)."""
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute("PRAGMA foreign_keys=OFF")
+        tables = [
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' "
+                "AND name NOT LIKE 'listings_fts_%'"
+            )
+        ]
+        for table in tables:
+            conn.execute(f'DROP TABLE IF EXISTS "{table}"')
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def reset_database() -> None:
@@ -48,7 +69,7 @@ def reset_database() -> None:
                 deleted = False
                 break
     if not deleted:
-        command.downgrade(cfg, "base")
+        _drop_all_tables(Path(url.removeprefix("sqlite:///")))
     if settings.media_dir.exists():
         shutil.rmtree(settings.media_dir, ignore_errors=True)
     settings.media_dir.mkdir(parents=True, exist_ok=True)
@@ -100,4 +121,5 @@ def run(db: Session, many: int = 0) -> dict[str, int]:
     summary["ciudades creadas"] = load_locations(db)
     summary["categorías creadas"] = load_categories(db)
     summary.update(seed_users(db))
+    summary.update(seed_listings(db, many=many))
     return summary

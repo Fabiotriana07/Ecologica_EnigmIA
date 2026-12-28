@@ -16,6 +16,12 @@ export type ListingImage = Schemas["ImageOut"];
 export type MyListingItem = Schemas["MyListingItem"];
 export type MyListingsOut = Schemas["MyListingsOut"];
 
+export type PublicListingCard = Schemas["ListingCard"];
+export type ListingPage = Schemas["ListingPage"];
+export type ListingDetail = Schemas["ListingDetail"];
+export type Seller = Schemas["SellerOut"];
+export type Impact = Schemas["ImpactOut"];
+
 /** Campo de la ficha técnica de una categoría (attribute_schema.fields[]). */
 export interface AttributeField {
   key: string;

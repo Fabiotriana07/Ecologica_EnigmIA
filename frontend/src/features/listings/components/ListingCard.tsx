@@ -77,7 +77,9 @@ export function ListingCard({
               <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">{listing.city.name}</span>
               {listing.published_at ? (
-                <span className="shrink-0">· {formatRelative(listing.published_at)}</span>
+                <span className="hidden shrink-0 min-[420px]:inline">
+                  · {formatRelative(listing.published_at)}
+                </span>
               ) : null}
             </span>
           ) : null}

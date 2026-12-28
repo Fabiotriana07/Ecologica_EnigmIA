@@ -1456,17 +1456,17 @@ Aceptación: desde un viewport de 375 px se publica una lavadora con 3 fotos en 
 ### Fase 3 — Explorar, buscar y ver
 
 Backend
-- [ ] `GET /listings` con búsqueda FTS segura, filtros, filtros de atributos, orden y paginación.
-- [ ] `GET /listings/{id}` con vistas, `permissions` y atributos resueltos; `/similar`.
-- [ ] `GET /stats/impact` (devuelve 0 hasta la fase 6).
-- [ ] Seed de ~60 publicaciones con imágenes generadas y opción `--many`.
-- [ ] Pruebas de búsqueda de la sección 14.2.
+- [x] `GET /listings` con búsqueda FTS segura, filtros, filtros de atributos, orden y paginación.
+- [x] `GET /listings/{id}` con vistas, `permissions` y atributos resueltos; `/similar`.
+- [x] `GET /stats/impact` (devuelve 0 hasta la fase 6).
+- [x] Seed de ~60 publicaciones con imágenes generadas y opción `--many`.
+- [x] Pruebas de búsqueda de la sección 14.2.
 
 Frontend
-- [ ] Inicio completo (sección 10.3).
-- [ ] Explorar y categoría: filtros en la URL, panel y sheet móvil, chips, orden, paginación, skeletons, vacío y error.
-- [ ] Detalle: galería con visor, bloques de información, ficha técnica, vista del dueño, avisos por estado, barra fija en móvil, similares.
-- [ ] SearchBar del header con búsquedas recientes.
+- [x] Inicio completo (sección 10.3).
+- [x] Explorar y categoría: filtros en la URL, panel y sheet móvil, chips, orden, paginación, skeletons, vacío y error.
+- [x] Detalle: galería con visor, bloques de información, ficha técnica, vista del dueño, avisos por estado, barra fija en móvil, similares.
+- [x] SearchBar del header con búsquedas recientes.
 
 Aceptación: "television samsung" encuentra "Televisión Samsung 50''"; los filtros combinados generan un enlace que, abierto en otra pestaña, muestra lo mismo; el botón atrás conserva filtros y scroll; p95 < 150 ms con 5.000 publicaciones.
 
@@ -1592,3 +1592,8 @@ Quien implementa agrega aquí cada decisión que no esté en este documento o qu
 | 28/12/2026 | Toda migración futura que haga `batch_alter_table('listings')` debe recrear los triggers de `listings_fts`. | En SQLite el modo batch recrea la tabla y se pierden sus triggers. |
 | 28/12/2026 | `seed --reset` revierte y reaplica las migraciones si no puede borrar el archivo de la BD. | En Windows el archivo queda bloqueado si el servidor está abierto o lo sincroniza OneDrive. |
 | 28/12/2026 | Reservar y marcar como vendida se exponen en las Fases 5 y 6 (la máquina de estados ya las contempla). | Dependen de conversaciones y ventas. |
+| 28/12/2026 | La búsqueda de texto une un CTE `MATERIALIZED` con las coincidencias FTS en vez de unir la tabla virtual directamente. | Unida directo, SQLite evaluaba el `MATCH` fila por fila (1,4 s con 5.000 publicaciones). Con el CTE: p95 = 79 ms. |
+| 28/12/2026 | Nuevo endpoint `GET /locations/cities/{id}`. | Para mostrar el nombre de la ciudad filtrada al abrir un enlace compartido. |
+| 28/12/2026 | Sinónimos de búsqueda por prefijo (`tv`, `televisor` y `televisión` → `televis*`). | Así «TV» o «televisor» encuentran «Televisión» y viceversa. |
+| 28/12/2026 | En desarrollo en Windows, Uvicorn corre sin `--reload`. | El recargador de WatchFiles se quedaba colgado sirviendo código viejo. |
+| 28/12/2026 | El botón de contactar del detalle llega en la Fase 5; mientras tanto se muestran WhatsApp (si aplica) o «Ingresa para contactar». | Depende de la mensajería. |
