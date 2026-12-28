@@ -35,6 +35,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from app.core import database  # noqa: E402
 from app.main import app  # noqa: E402
+from app.seed.catalog import load_categories, load_locations  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
@@ -48,6 +49,12 @@ def template_db() -> Path:
     cfg.set_main_option("sqlalchemy.url", f"sqlite:///{path.as_posix()}")
     cfg.attributes["configure_logger"] = False
     command.upgrade(cfg, "head")
+    # Catálogo y ubicaciones reales en la plantilla (las pruebas los usan).
+    engine = database.create_db_engine(f"sqlite:///{path.as_posix()}")
+    with Session(engine) as session:
+        load_locations(session)
+        load_categories(session)
+    engine.dispose()
     # Deja la plantilla en un solo archivo (sin -wal) para poder copiarla.
     conn = sqlite3.connect(path)
     conn.execute("PRAGMA journal_mode=DELETE")

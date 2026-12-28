@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useUpdateProfile } from "@/features/auth/api";
+import { AvatarUploader } from "@/features/profile/AvatarUploader";
 import { useAuth } from "@/features/auth/auth-context";
 import { profileSchema, type ProfileValues } from "@/features/auth/schemas";
 import { applyFieldErrors, errorMessage } from "@/lib/api";
@@ -76,6 +77,7 @@ export default function ProfilePage() {
               En Ecológica desde {formatDate(user.created_at, { day: undefined })}
             </p>
           </div>
+          <AvatarUploader hasAvatar={Boolean(user.avatar_url)} />
         </div>
       </AccountSection>
 

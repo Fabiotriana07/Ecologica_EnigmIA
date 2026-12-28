@@ -38,6 +38,12 @@ export const router = createBrowserRouter([
           {
             element: <RequireAuth />,
             children: [
+              { path: "vender", lazy: page(() => import("@/pages/sell/SellPage")) },
+              { path: "vender/:id", lazy: page(() => import("@/pages/sell/SellPage")) },
+              {
+                path: "mis-publicaciones",
+                lazy: page(() => import("@/pages/sell/MyListingsPage")),
+              },
               {
                 path: "cuenta",
                 element: <AccountLayout />,

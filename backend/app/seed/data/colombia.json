@@ -1,0 +1,41 @@
+{
+  "Amazonas": ["Leticia", "Puerto Nariño"],
+  "Antioquia": [
+    "Medellín", "Bello", "Itagüí", "Envigado", "Sabaneta", "Rionegro", "La Estrella", "Copacabana",
+    "Caldas", "Girardota", "Marinilla", "La Ceja", "Apartadó", "Turbo", "Caucasia", "Santa Fe de Antioquia"
+  ],
+  "Arauca": ["Arauca", "Saravena", "Tame"],
+  "Atlántico": ["Barranquilla", "Soledad", "Malambo", "Puerto Colombia", "Galapa", "Sabanalarga", "Baranoa"],
+  "Bogotá D. C.": ["Bogotá"],
+  "Bolívar": ["Cartagena", "Magangué", "Turbaco", "Arjona", "El Carmen de Bolívar"],
+  "Boyacá": ["Tunja", "Duitama", "Sogamoso", "Chiquinquirá", "Paipa", "Puerto Boyacá"],
+  "Caldas": ["Manizales", "Villamaría", "Chinchiná", "La Dorada", "Riosucio"],
+  "Caquetá": ["Florencia", "San Vicente del Caguán"],
+  "Casanare": ["Yopal", "Aguazul", "Villanueva"],
+  "Cauca": ["Popayán", "Santander de Quilichao", "Puerto Tejada", "Patía"],
+  "Cesar": ["Valledupar", "Aguachica", "Agustín Codazzi", "Bosconia"],
+  "Chocó": ["Quibdó", "Istmina", "Bahía Solano"],
+  "Córdoba": ["Montería", "Cereté", "Lorica", "Sahagún", "Montelíbano", "Planeta Rica"],
+  "Cundinamarca": [
+    "Soacha", "Chía", "Zipaquirá", "Facatativá", "Fusagasugá", "Girardot", "Mosquera", "Madrid",
+    "Funza", "Cajicá", "Cota", "Tocancipá", "La Calera", "Sibaté"
+  ],
+  "Guainía": ["Inírida"],
+  "Guaviare": ["San José del Guaviare"],
+  "Huila": ["Neiva", "Pitalito", "Garzón", "La Plata"],
+  "La Guajira": ["Riohacha", "Maicao", "Uribia", "San Juan del Cesar"],
+  "Magdalena": ["Santa Marta", "Ciénaga", "Fundación", "El Banco", "Zona Bananera"],
+  "Meta": ["Villavicencio", "Acacías", "Granada", "Puerto López"],
+  "Nariño": ["Pasto", "Ipiales", "Tumaco", "Túquerres"],
+  "Norte de Santander": ["Cúcuta", "Villa del Rosario", "Los Patios", "Ocaña", "Pamplona"],
+  "Putumayo": ["Mocoa", "Puerto Asís", "Orito"],
+  "Quindío": ["Armenia", "Calarcá", "Montenegro", "Quimbaya", "La Tebaida"],
+  "Risaralda": ["Pereira", "Dosquebradas", "Santa Rosa de Cabal", "La Virginia"],
+  "San Andrés y Providencia": ["San Andrés", "Providencia"],
+  "Santander": ["Bucaramanga", "Floridablanca", "Girón", "Piedecuesta", "Barrancabermeja", "San Gil", "Socorro"],
+  "Sucre": ["Sincelejo", "Corozal", "Sampués", "San Marcos"],
+  "Tolima": ["Ibagué", "Espinal", "Melgar", "Honda", "Mariquita", "Chaparral"],
+  "Valle del Cauca": ["Cali", "Palmira", "Jamundí", "Yumbo", "Candelaria", "Buenaventura", "Tuluá", "Buga", "Cartago"],
+  "Vaupés": ["Mitú"],
+  "Vichada": ["Puerto Carreño"]
+}

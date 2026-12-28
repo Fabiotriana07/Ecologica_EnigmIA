@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import client_ip, get_current_user
 from app.api.v1.auth import clear_refresh_cookie, session_response
 from app.core.database import get_db
+from app.core.rate_limit import limiter, user_key
 from app.models.user import User
 from app.schemas.auth import ChangePasswordIn, DeleteAccountIn, TokenOut
 from app.schemas.user import UserMe, UserUpdate
@@ -43,6 +44,22 @@ def change_password(
     )
     db.commit()
     return session_response(response, session)
+
+
+@router.put("/me/avatar", response_model=UserMe, summary="Subir mi foto de perfil")
+@limiter.limit("10/minute", key_func=user_key)
+def upload_avatar(
+    request: Request,
+    file: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> User:
+    return users_service.set_avatar(db, user, file.file)
+
+
+@router.delete("/me/avatar", response_model=UserMe, summary="Quitar mi foto de perfil")
+def delete_avatar(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> User:
+    return users_service.remove_avatar(db, user)
 
 
 @router.delete(

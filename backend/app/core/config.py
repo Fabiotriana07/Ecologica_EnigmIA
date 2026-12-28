@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_user: str = ""
     smtp_password: str = ""
-    email_from: str = "no-reply@ecologica.local"
+    email_from: str = "no-reply@example.com"
 
     media_dir: Path = Path("./media")
     max_upload_mb: int = 8
@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     run_jobs: bool = True
     rate_limit_enabled: bool = True
 
-    admin_email: str = "admin@ecologica.local"
+    admin_email: str = "admin@example.com"
     admin_password: str = ""
 
     @field_validator("database_url")

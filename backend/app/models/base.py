@@ -8,11 +8,14 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import utcnow
 
 
-def str_enum(enum_cls: type[StrEnum], length: int = 24) -> Enum:
-    """Enum guardado como texto con CHECK, usando los valores (no los nombres)."""
+def str_enum(enum_cls: type[StrEnum], length: int = 24, name: str | None = None) -> Enum:
+    """Enum guardado como texto con CHECK, usando los valores (no los nombres).
+
+    `name` da nombre al CHECK; es necesario si el mismo enum se usa dos veces en una tabla.
+    """
     return Enum(
         enum_cls,
-        name=enum_cls.__name__.lower(),
+        name=name or enum_cls.__name__.lower(),
         native_enum=False,
         create_constraint=True,
         length=length,

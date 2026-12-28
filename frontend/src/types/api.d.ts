@@ -210,10 +210,357 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/users/me/avatar": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Subir mi foto de perfil */
+    put: operations["upload_avatar_api_v1_users_me_avatar_put"];
+    post?: never;
+    /** Quitar mi foto de perfil */
+    delete: operations["delete_avatar_api_v1_users_me_avatar_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/categories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Árbol de categorías */
+    get: operations["categories_api_v1_categories_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/categories/{slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Una categoría */
+    get: operations["category_api_v1_categories__slug__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/locations/departments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Departamentos */
+    get: operations["departments_api_v1_locations_departments_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/locations/departments/{department_id}/cities": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Ciudades de un departamento */
+    get: operations["department_cities_api_v1_locations_departments__department_id__cities_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/locations/cities": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Buscar ciudades */
+    get: operations["cities_api_v1_locations_cities_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/listings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Crear un borrador */
+    post: operations["create_listing_api_v1_listings_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/listings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Mis publicaciones */
+    get: operations["my_listings_api_v1_me_listings_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/listings/{listing_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Una de mis publicaciones (para editarla) */
+    get: operations["my_listing_api_v1_me_listings__listing_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/listings/{listing_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Eliminar (borrado lógico) */
+    delete: operations["delete_listing_api_v1_listings__listing_id__delete"];
+    options?: never;
+    head?: never;
+    /** Editar */
+    patch: operations["update_listing_api_v1_listings__listing_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/listings/{listing_id}/publish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Publicar */
+    post: operations["publish_api_v1_listings__listing_id__publish_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/listings/{listing_id}/pause": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pausar */
+    post: operations["pause_api_v1_listings__listing_id__pause_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/listings/{listing_id}/resume": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reanudar */
+    post: operations["resume_api_v1_listings__listing_id__resume_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/listings/{listing_id}/renew": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Renovar */
+    post: operations["renew_api_v1_listings__listing_id__renew_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/listings/{listing_id}/images": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Subir una foto (JPG, PNG o WebP) */
+    post: operations["upload_image_api_v1_listings__listing_id__images_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/listings/{listing_id}/images/{image_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Borrar una foto */
+    delete: operations["delete_image_api_v1_listings__listing_id__images__image_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/listings/{listing_id}/images/order": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Reordenar fotos (la primera es la portada) */
+    put: operations["reorder_images_api_v1_listings__listing_id__images_order_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** Body_upload_avatar_api_v1_users_me_avatar_put */
+    Body_upload_avatar_api_v1_users_me_avatar_put: {
+      /**
+       * File
+       * Format: binary
+       */
+      file: string;
+    };
+    /** Body_upload_image_api_v1_listings__listing_id__images_post */
+    Body_upload_image_api_v1_listings__listing_id__images_post: {
+      /**
+       * File
+       * Format: binary
+       */
+      file: string;
+    };
+    /** CategoryDetail */
+    CategoryDetail: {
+      category: components["schemas"]["CategoryOut"];
+      /** Breadcrumbs */
+      breadcrumbs: components["schemas"]["CategoryRef"][];
+    };
+    /** CategoryOut */
+    CategoryOut: {
+      /** Id */
+      id: number;
+      /** Parent Id */
+      parent_id: number | null;
+      /** Slug */
+      slug: string;
+      /** Name */
+      name: string;
+      /** Icon */
+      icon: string;
+      /** Description */
+      description: string | null;
+      /** Attribute Schema */
+      attribute_schema: {
+        [key: string]: unknown;
+      };
+      /** Sort Order */
+      sort_order: number;
+      /** Children */
+      children?: components["schemas"]["CategoryOut"][];
+    };
+    /** CategoryRef */
+    CategoryRef: {
+      /** Id */
+      id: number;
+      /** Slug */
+      slug: string;
+      /** Name */
+      name: string;
+      /** Icon */
+      icon: string;
+    };
     /** ChangePasswordIn */
     ChangePasswordIn: {
       /** Current Password */
@@ -221,10 +568,49 @@ export interface components {
       /** New Password */
       new_password: string;
     };
+    /** CityOut */
+    CityOut: {
+      /** Id */
+      id: number;
+      /** Name */
+      name: string;
+      /** Department Id */
+      department_id: number;
+      /** Department */
+      department: string;
+    };
+    /**
+     * Condition
+     * @enum {string}
+     */
+    Condition: "like_new" | "good" | "fair" | "for_parts";
+    /** CoverOut */
+    CoverOut: {
+      /** Sm */
+      sm: string;
+      /** Md */
+      md: string;
+      /** Width */
+      width: number;
+      /** Height */
+      height: number;
+    };
     /** DeleteAccountIn */
     DeleteAccountIn: {
       /** Password */
       password: string;
+    };
+    /**
+     * DeliveryOption
+     * @enum {string}
+     */
+    DeliveryOption: "pickup" | "seller_delivers" | "shipping_agreed";
+    /** DepartmentOut */
+    DepartmentOut: {
+      /** Id */
+      id: number;
+      /** Name */
+      name: string;
     };
     /** ForgotPasswordIn */
     ForgotPasswordIn: {
@@ -234,6 +620,11 @@ export interface components {
        */
       email: string;
     };
+    /**
+     * FunctionalStatus
+     * @enum {string}
+     */
+    FunctionalStatus: "working" | "partially_working" | "not_working";
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -246,6 +637,79 @@ export interface components {
       /** Db */
       db: string;
     };
+    /** ImageOrderIn */
+    ImageOrderIn: {
+      /** Image Ids */
+      image_ids: number[];
+    };
+    /** ImageOut */
+    ImageOut: {
+      /** Id */
+      id: number;
+      /** Sm */
+      sm: string;
+      /** Md */
+      md: string;
+      /** Lg */
+      lg: string;
+      /** Width */
+      width: number;
+      /** Height */
+      height: number;
+      /** Position */
+      position: number;
+    };
+    /** ListingCreate */
+    ListingCreate: {
+      /** Category Id */
+      category_id: number;
+      /** Title */
+      title?: string | null;
+    };
+    /**
+     * ListingStatus
+     * @enum {string}
+     */
+    ListingStatus:
+      "draft" | "active" | "paused" | "reserved" | "sold" | "expired" | "hidden" | "deleted";
+    /**
+     * ListingUpdate
+     * @description Todos los campos son opcionales; solo se cambian los enviados (null borra los opcionales).
+     */
+    ListingUpdate: {
+      /** Category Id */
+      category_id?: number | null;
+      /** Title */
+      title?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Brand */
+      brand?: string | null;
+      /** Model */
+      model?: string | null;
+      /** Year */
+      year?: number | null;
+      condition?: components["schemas"]["Condition"] | null;
+      functional_status?: components["schemas"]["FunctionalStatus"] | null;
+      /** Fault Description */
+      fault_description?: string | null;
+      /** Price */
+      price?: number | null;
+      /** Is Negotiable */
+      is_negotiable?: boolean | null;
+      /** Attributes */
+      attributes?: {
+        [key: string]: unknown;
+      } | null;
+      /** City Id */
+      city_id?: number | null;
+      /** Neighborhood */
+      neighborhood?: string | null;
+      /** Delivery Options */
+      delivery_options?: components["schemas"]["DeliveryOption"][] | null;
+      /** Warranty Days */
+      warranty_days?: number | null;
+    };
     /** LoginIn */
     LoginIn: {
       /**
@@ -255,6 +719,127 @@ export interface components {
       email: string;
       /** Password */
       password: string;
+    };
+    /** MyListingItem */
+    MyListingItem: {
+      /** Id */
+      id: number;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string | null;
+      /** Price */
+      price: number | null;
+      status: components["schemas"]["ListingStatus"];
+      cover: components["schemas"]["CoverOut"] | null;
+      /** Images Count */
+      images_count: number;
+      /** Views Count */
+      views_count: number;
+      /** Favorites Count */
+      favorites_count: number;
+      /** Conversations Count */
+      conversations_count: number;
+      category: components["schemas"]["CategoryRef"];
+      /** Hidden Reason */
+      hidden_reason: string | null;
+      /** Published At */
+      published_at: string | null;
+      /** Expires At */
+      expires_at: string | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** MyListingsOut */
+    MyListingsOut: {
+      /** Items */
+      items: components["schemas"]["MyListingItem"][];
+      /** Total */
+      total: number;
+      /** Page */
+      page: number;
+      /** Page Size */
+      page_size: number;
+      /** Pages */
+      pages: number;
+      /** Counts */
+      counts: {
+        [key: string]: number;
+      };
+    };
+    /**
+     * OwnerListing
+     * @description Vista completa para quien publica (asistente de edición).
+     */
+    OwnerListing: {
+      /** Id */
+      id: number;
+      /** Slug */
+      slug: string;
+      status: components["schemas"]["ListingStatus"];
+      /** Category Id */
+      category_id: number;
+      category: components["schemas"]["CategoryRef"];
+      /** Title */
+      title: string | null;
+      /** Description */
+      description: string | null;
+      /** Brand */
+      brand: string | null;
+      /** Model */
+      model: string | null;
+      /** Year */
+      year: number | null;
+      condition: components["schemas"]["Condition"] | null;
+      functional_status: components["schemas"]["FunctionalStatus"] | null;
+      /** Fault Description */
+      fault_description: string | null;
+      /** Price */
+      price: number | null;
+      /** Previous Price */
+      previous_price: number | null;
+      /** Is Negotiable */
+      is_negotiable: boolean;
+      /** Attributes */
+      attributes: {
+        [key: string]: unknown;
+      };
+      city: components["schemas"]["CityOut"] | null;
+      /** Neighborhood */
+      neighborhood: string | null;
+      /** Delivery Options */
+      delivery_options: components["schemas"]["DeliveryOption"][];
+      /** Warranty Days */
+      warranty_days: number | null;
+      /** Images */
+      images: components["schemas"]["ImageOut"][];
+      /** Views Count */
+      views_count: number;
+      /** Favorites Count */
+      favorites_count: number;
+      /** Hidden Reason */
+      hidden_reason: string | null;
+      /** Published At */
+      published_at: string | null;
+      /** Expires At */
+      expires_at: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Publish Issues */
+      publish_issues: {
+        [key: string]: string;
+      };
     };
     /** RegisterIn */
     RegisterIn: {
@@ -309,6 +894,7 @@ export interface components {
       avatar_url: string | null;
       /** Bio */
       bio: string | null;
+      city: components["schemas"]["CityOut"] | null;
       role: components["schemas"]["UserRole"];
       /** Email Verified */
       email_verified: boolean;
@@ -341,6 +927,8 @@ export interface components {
       show_whatsapp?: boolean | null;
       /** Bio */
       bio?: string | null;
+      /** City Id */
+      city_id?: number | null;
     };
     /** ValidationError */
     ValidationError: {
@@ -733,6 +1321,577 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["TokenOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  upload_avatar_api_v1_users_me_avatar_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_upload_avatar_api_v1_users_me_avatar_put"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UserMe"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_avatar_api_v1_users_me_avatar_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UserMe"];
+        };
+      };
+    };
+  };
+  categories_api_v1_categories_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CategoryOut"][];
+        };
+      };
+    };
+  };
+  category_api_v1_categories__slug__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CategoryDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  departments_api_v1_locations_departments_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DepartmentOut"][];
+        };
+      };
+    };
+  };
+  department_cities_api_v1_locations_departments__department_id__cities_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        department_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CityOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cities_api_v1_locations_cities_get: {
+    parameters: {
+      query?: {
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CityOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_listing_api_v1_listings_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ListingCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OwnerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  my_listings_api_v1_me_listings_get: {
+    parameters: {
+      query?: {
+        status?: components["schemas"]["ListingStatus"] | null;
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MyListingsOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  my_listing_api_v1_me_listings__listing_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        listing_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OwnerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_listing_api_v1_listings__listing_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        listing_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_listing_api_v1_listings__listing_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        listing_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ListingUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OwnerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  publish_api_v1_listings__listing_id__publish_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        listing_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OwnerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  pause_api_v1_listings__listing_id__pause_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        listing_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OwnerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  resume_api_v1_listings__listing_id__resume_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        listing_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OwnerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  renew_api_v1_listings__listing_id__renew_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        listing_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OwnerListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  upload_image_api_v1_listings__listing_id__images_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        listing_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_upload_image_api_v1_listings__listing_id__images_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImageOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_image_api_v1_listings__listing_id__images__image_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        listing_id: number;
+        image_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reorder_images_api_v1_listings__listing_id__images_order_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        listing_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImageOrderIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImageOut"][];
         };
       };
       /** @description Validation Error */

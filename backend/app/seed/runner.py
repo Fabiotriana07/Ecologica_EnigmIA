@@ -13,33 +13,45 @@ from app.core.config import BASE_DIR, settings
 from app.core.database import utcnow
 from app.core.security import hash_password
 from app.models.user import User, UserRole
+from app.seed.catalog import load_categories, load_locations
 
 DEMO_PASSWORD = "Demo1234!"
 
 DEMO_USERS = [
-    ("ana@demo.local", "Ana María Restrepo", "Ana María"),
-    ("carlos@demo.local", "Carlos Andrés Pérez", "Carlos"),
-    ("lucia@demo.local", "Lucía Fernanda Gómez", "Lucía"),
-    ("jorge@demo.local", "Jorge Iván Martínez", "Jorge"),
-    ("valentina@demo.local", "Valentina Ríos", "Valentina"),
-    ("andres@demo.local", "Andrés Felipe Castaño", "Andrés"),
+    ("ana@demo.example.com", "Ana María Restrepo", "Ana María"),
+    ("carlos@demo.example.com", "Carlos Andrés Pérez", "Carlos"),
+    ("lucia@demo.example.com", "Lucía Fernanda Gómez", "Lucía"),
+    ("jorge@demo.example.com", "Jorge Iván Martínez", "Jorge"),
+    ("valentina@demo.example.com", "Valentina Ríos", "Valentina"),
+    ("andres@demo.example.com", "Andrés Felipe Castaño", "Andrés"),
 ]
 
 
 def reset_database() -> None:
+    """Deja la BD vacía con todas las migraciones aplicadas.
+
+    Intenta borrar el archivo; si está bloqueado (servidor abierto, OneDrive), revierte las
+    migraciones y las vuelve a aplicar.
+    """
     url = settings.database_url
     database.engine.dispose()
+    cfg = Config(str(BASE_DIR / "alembic.ini"))
+    cfg.attributes["configure_logger"] = False
+    deleted = True
     if url.startswith("sqlite:///"):
         path = Path(url.removeprefix("sqlite:///"))
         for suffix in ("", "-wal", "-shm"):
             candidate = Path(str(path) + suffix)
-            if candidate.exists():
-                candidate.unlink()
+            try:
+                candidate.unlink(missing_ok=True)
+            except PermissionError:
+                deleted = False
+                break
+    if not deleted:
+        command.downgrade(cfg, "base")
     if settings.media_dir.exists():
         shutil.rmtree(settings.media_dir, ignore_errors=True)
     settings.media_dir.mkdir(parents=True, exist_ok=True)
-    cfg = Config(str(BASE_DIR / "alembic.ini"))
-    cfg.attributes["configure_logger"] = False
     command.upgrade(cfg, "head")
 
 
@@ -85,5 +97,7 @@ def seed_users(db: Session) -> dict[str, int]:
 
 def run(db: Session, many: int = 0) -> dict[str, int]:
     summary: dict[str, int] = {}
+    summary["ciudades creadas"] = load_locations(db)
+    summary["categorías creadas"] = load_categories(db)
     summary.update(seed_users(db))
     return summary

@@ -1,0 +1,249 @@
+[
+  {
+    "slug": "televisores-y-video", "name": "Televisores y video", "icon": "tv",
+    "description": "Televisores, proyectores y equipos de video.",
+    "children": [
+      {
+        "slug": "televisores", "name": "Televisores", "icon": "tv", "avg_weight_kg": 12,
+        "fields": [
+          {"key": "screen_size_in", "label": "Tamaño de pantalla", "type": "number", "unit": "pulgadas", "min": 10, "max": 120, "integer": true, "required": true, "filterable": true},
+          {"key": "resolution", "label": "Resolución", "type": "select", "options": ["HD", "Full HD", "4K", "8K"], "filterable": true},
+          {"key": "panel", "label": "Tipo de pantalla", "type": "select", "options": ["LED", "LCD", "OLED", "QLED", "Plasma", "CRT (de tubo)"]},
+          {"key": "smart_tv", "label": "Smart TV", "type": "boolean", "filterable": true},
+          {"key": "includes_remote", "label": "Incluye control remoto", "type": "boolean"},
+          {"key": "includes_base", "label": "Incluye base o soporte", "type": "boolean"}
+        ]
+      },
+      {
+        "slug": "proyectores", "name": "Proyectores", "icon": "projector", "avg_weight_kg": 3,
+        "fields": [
+          {"key": "brightness_lumens", "label": "Brillo", "type": "number", "unit": "lúmenes", "min": 50, "max": 20000, "integer": true},
+          {"key": "resolution", "label": "Resolución", "type": "select", "options": ["SVGA", "HD", "Full HD", "4K"], "filterable": true}
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "lavado-y-secado", "name": "Lavado y secado", "icon": "washing-machine",
+    "description": "Lavadoras, secadoras y centros de lavado.",
+    "children": [
+      {
+        "slug": "lavadoras", "name": "Lavadoras", "icon": "washing-machine", "avg_weight_kg": 60,
+        "fields": [
+          {"key": "capacity_kg", "label": "Capacidad", "type": "number", "unit": "kg", "min": 2, "max": 40, "required": true, "filterable": true},
+          {"key": "load_type", "label": "Tipo de carga", "type": "select", "options": ["Carga superior", "Carga frontal"], "filterable": true},
+          {"key": "washer_type", "label": "Tipo de lavadora", "type": "select", "options": ["Automática", "Semiautomática", "Doble tina"]},
+          {"key": "voltage", "label": "Voltaje", "type": "select", "options": ["110 V", "220 V"]}
+        ]
+      },
+      {
+        "slug": "secadoras", "name": "Secadoras", "icon": "wind", "avg_weight_kg": 40,
+        "fields": [
+          {"key": "capacity_kg", "label": "Capacidad", "type": "number", "unit": "kg", "min": 2, "max": 40, "required": true, "filterable": true},
+          {"key": "energy", "label": "Funciona con", "type": "select", "options": ["Eléctrica", "Gas"]}
+        ]
+      },
+      {
+        "slug": "centros-de-lavado", "name": "Centros de lavado", "icon": "washing-machine", "avg_weight_kg": 85,
+        "fields": [
+          {"key": "capacity_kg", "label": "Capacidad", "type": "number", "unit": "kg", "min": 5, "max": 40, "required": true, "filterable": true},
+          {"key": "voltage", "label": "Voltaje", "type": "select", "options": ["110 V", "220 V"]}
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "refrigeracion", "name": "Refrigeración", "icon": "refrigerator",
+    "description": "Neveras, congeladores y minibares.",
+    "children": [
+      {
+        "slug": "neveras", "name": "Neveras", "icon": "refrigerator", "avg_weight_kg": 65,
+        "fields": [
+          {"key": "capacity_l", "label": "Capacidad", "type": "number", "unit": "litros", "min": 30, "max": 1000, "integer": true, "required": true, "filterable": true},
+          {"key": "fridge_type", "label": "Tipo", "type": "select", "options": ["Una puerta", "Dos puertas", "Side by side", "French door"], "filterable": true},
+          {"key": "no_frost", "label": "No Frost", "type": "boolean", "filterable": true},
+          {"key": "has_dispenser", "label": "Dispensador de agua", "type": "boolean"}
+        ]
+      },
+      {
+        "slug": "congeladores", "name": "Congeladores", "icon": "snowflake", "avg_weight_kg": 50,
+        "fields": [
+          {"key": "capacity_l", "label": "Capacidad", "type": "number", "unit": "litros", "min": 30, "max": 1000, "integer": true, "required": true, "filterable": true},
+          {"key": "freezer_type", "label": "Tipo", "type": "select", "options": ["Horizontal", "Vertical"]}
+        ]
+      },
+      {
+        "slug": "minibares", "name": "Minibares", "icon": "refrigerator", "avg_weight_kg": 20,
+        "fields": [
+          {"key": "capacity_l", "label": "Capacidad", "type": "number", "unit": "litros", "min": 10, "max": 200, "integer": true, "filterable": true}
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "cocina", "name": "Cocina", "icon": "cooking-pot",
+    "description": "Estufas, hornos, microondas y pequeños electrodomésticos.",
+    "children": [
+      {
+        "slug": "estufas", "name": "Estufas", "icon": "flame", "avg_weight_kg": 35,
+        "fields": [
+          {"key": "stove_type", "label": "Tipo", "type": "select", "options": ["Gas natural", "Gas propano", "Eléctrica", "Inducción"], "required": true, "filterable": true},
+          {"key": "burners", "label": "Puestos", "type": "number", "min": 1, "max": 8, "integer": true, "filterable": true},
+          {"key": "has_oven", "label": "Con horno", "type": "boolean", "filterable": true}
+        ]
+      },
+      {
+        "slug": "hornos", "name": "Hornos", "icon": "chef-hat", "avg_weight_kg": 25,
+        "fields": [
+          {"key": "oven_type", "label": "Tipo", "type": "select", "options": ["Gas", "Eléctrico"]},
+          {"key": "capacity_l", "label": "Capacidad", "type": "number", "unit": "litros", "min": 5, "max": 200, "integer": true}
+        ]
+      },
+      {
+        "slug": "microondas", "name": "Microondas", "icon": "microwave", "avg_weight_kg": 12,
+        "fields": [
+          {"key": "capacity_l", "label": "Capacidad", "type": "number", "unit": "litros", "min": 5, "max": 80, "integer": true, "filterable": true},
+          {"key": "power_w", "label": "Potencia", "type": "number", "unit": "W", "min": 300, "max": 3000, "integer": true},
+          {"key": "has_grill", "label": "Con grill", "type": "boolean"}
+        ]
+      },
+      {
+        "slug": "pequenos-de-cocina", "name": "Pequeños de cocina", "icon": "coffee", "avg_weight_kg": 3,
+        "fields": [
+          {"key": "appliance_type", "label": "Tipo de aparato", "type": "select", "options": ["Licuadora", "Freidora de aire", "Cafetera", "Sanduchera", "Batidora", "Olla arrocera", "Otro"], "filterable": true}
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "climatizacion", "name": "Climatización", "icon": "air-vent",
+    "description": "Aires acondicionados, ventiladores y calentadores.",
+    "children": [
+      {
+        "slug": "aires-acondicionados", "name": "Aires acondicionados", "icon": "air-vent", "avg_weight_kg": 30,
+        "fields": [
+          {"key": "btu", "label": "Capacidad", "type": "number", "unit": "BTU", "min": 5000, "max": 60000, "integer": true, "required": true, "filterable": true},
+          {"key": "ac_type", "label": "Tipo", "type": "select", "options": ["Ventana", "Minisplit", "Portátil"], "filterable": true},
+          {"key": "inverter", "label": "Inverter", "type": "boolean", "filterable": true},
+          {"key": "voltage", "label": "Voltaje", "type": "select", "options": ["110 V", "220 V"]}
+        ]
+      },
+      {
+        "slug": "ventiladores", "name": "Ventiladores", "icon": "fan", "avg_weight_kg": 5,
+        "fields": [
+          {"key": "fan_type", "label": "Tipo", "type": "select", "options": ["Pedestal", "Torre", "Techo", "Mesa"], "filterable": true}
+        ]
+      },
+      {
+        "slug": "calentadores", "name": "Calentadores", "icon": "heater", "avg_weight_kg": 15,
+        "fields": [
+          {"key": "heater_type", "label": "Tipo", "type": "select", "options": ["Gas", "Eléctrico", "De paso"], "filterable": true},
+          {"key": "capacity_l", "label": "Capacidad", "type": "number", "unit": "litros", "min": 5, "max": 300, "integer": true}
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "audio", "name": "Audio", "icon": "speaker",
+    "description": "Equipos de sonido, parlantes y barras de sonido.",
+    "children": [
+      {
+        "slug": "equipos-de-sonido", "name": "Equipos de sonido y parlantes", "icon": "speaker", "avg_weight_kg": 8,
+        "fields": [
+          {"key": "audio_type", "label": "Tipo", "type": "select", "options": ["Minicomponente", "Barra de sonido", "Parlante", "Teatro en casa"], "filterable": true},
+          {"key": "bluetooth", "label": "Bluetooth", "type": "boolean", "filterable": true}
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "computacion", "name": "Computación", "icon": "laptop",
+    "description": "Computadores, monitores e impresoras.",
+    "children": [
+      {
+        "slug": "computadores", "name": "Computadores", "icon": "laptop", "avg_weight_kg": 4,
+        "fields": [
+          {"key": "computer_type", "label": "Tipo", "type": "select", "options": ["Portátil", "Escritorio", "Todo en uno"], "required": true, "filterable": true},
+          {"key": "processor", "label": "Procesador", "type": "text", "max_length": 60},
+          {"key": "ram_gb", "label": "Memoria RAM", "type": "number", "unit": "GB", "min": 1, "max": 256, "integer": true, "filterable": true},
+          {"key": "storage_gb", "label": "Almacenamiento", "type": "number", "unit": "GB", "min": 16, "max": 16000, "integer": true, "filterable": true},
+          {"key": "storage_type", "label": "Tipo de disco", "type": "select", "options": ["HDD", "SSD"]}
+        ]
+      },
+      {
+        "slug": "monitores", "name": "Monitores", "icon": "monitor", "avg_weight_kg": 5,
+        "fields": [
+          {"key": "screen_size_in", "label": "Tamaño de pantalla", "type": "number", "unit": "pulgadas", "min": 10, "max": 60, "integer": true, "filterable": true},
+          {"key": "resolution", "label": "Resolución", "type": "select", "options": ["HD", "Full HD", "2K", "4K"]}
+        ]
+      },
+      {
+        "slug": "impresoras", "name": "Impresoras", "icon": "printer", "avg_weight_kg": 6,
+        "fields": [
+          {"key": "printer_type", "label": "Tipo", "type": "select", "options": ["Tinta", "Láser", "Tanque de tinta"], "filterable": true},
+          {"key": "wifi", "label": "Wifi", "type": "boolean"}
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "celulares-y-tablets", "name": "Celulares y tablets", "icon": "smartphone",
+    "description": "Celulares y tablets usados.",
+    "children": [
+      {
+        "slug": "celulares", "name": "Celulares", "icon": "smartphone", "avg_weight_kg": 0.2,
+        "fields": [
+          {"key": "storage_gb", "label": "Almacenamiento", "type": "number", "unit": "GB", "min": 4, "max": 2048, "integer": true, "filterable": true},
+          {"key": "ram_gb", "label": "Memoria RAM", "type": "number", "unit": "GB", "min": 1, "max": 32, "integer": true},
+          {"key": "battery_health_pct", "label": "Salud de la batería", "type": "number", "unit": "%", "min": 0, "max": 100, "integer": true},
+          {"key": "unlocked", "label": "Liberado", "type": "boolean", "filterable": true}
+        ]
+      },
+      {
+        "slug": "tablets", "name": "Tablets", "icon": "tablet", "avg_weight_kg": 0.5,
+        "fields": [
+          {"key": "storage_gb", "label": "Almacenamiento", "type": "number", "unit": "GB", "min": 4, "max": 2048, "integer": true, "filterable": true},
+          {"key": "screen_size_in", "label": "Tamaño de pantalla", "type": "number", "unit": "pulgadas", "min": 6, "max": 15}
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "videojuegos", "name": "Videojuegos", "icon": "gamepad-2",
+    "description": "Consolas y accesorios.",
+    "children": [
+      {
+        "slug": "consolas", "name": "Consolas", "icon": "gamepad-2", "avg_weight_kg": 3,
+        "fields": [
+          {"key": "platform", "label": "Consola", "type": "text", "max_length": 40},
+          {"key": "controllers_included", "label": "Controles incluidos", "type": "number", "min": 0, "max": 8, "integer": true}
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "hogar", "name": "Hogar", "icon": "house-plug",
+    "description": "Aspiradoras, planchas y otros aparatos del hogar.",
+    "children": [
+      {
+        "slug": "aspiradoras-y-planchas", "name": "Aspiradoras y planchas", "icon": "brush-cleaning", "avg_weight_kg": 4,
+        "fields": [
+          {"key": "appliance_type", "label": "Tipo de aparato", "type": "select", "options": ["Aspiradora", "Robot aspiradora", "Plancha", "Otro"], "filterable": true}
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "repuestos", "name": "Repuestos", "icon": "wrench",
+    "description": "Piezas y partes para reparar o aprovechar.",
+    "children": [
+      {
+        "slug": "repuestos-y-partes", "name": "Repuestos y partes", "icon": "wrench", "avg_weight_kg": 2,
+        "fields": [
+          {"key": "part_for", "label": "Repuesto para", "type": "text", "max_length": 60},
+          {"key": "compatible_brand", "label": "Marca compatible", "type": "text", "max_length": 40}
+        ]
+      }
+    ]
+  }
+]

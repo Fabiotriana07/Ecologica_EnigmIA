@@ -1,10 +1,26 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any
 
-from pydantic import Field
+from pydantic import BeforeValidator, Field
 
 from app.models.user import UserRole
+from app.schemas.catalog import CityOut
 from app.schemas.common import CleanText, Phone, Schema
+
+
+def city_from_model(value: Any) -> Any:
+    """Convierte un modelo City (con su departamento) en CityOut."""
+    if value is None or isinstance(value, CityOut | dict):
+        return value
+    return CityOut(
+        id=value.id,
+        name=value.name,
+        department_id=value.department_id,
+        department=value.department.name,
+    )
+
+
+CityField = Annotated[CityOut | None, BeforeValidator(city_from_model)]
 
 
 class UserMe(Schema):
@@ -18,6 +34,7 @@ class UserMe(Schema):
     show_whatsapp: bool
     avatar_url: str | None
     bio: str | None
+    city: CityField
     role: UserRole
     email_verified: bool
     rating_avg: float
@@ -32,3 +49,4 @@ class UserUpdate(Schema):
     phone: Phone = None
     show_whatsapp: bool | None = None
     bio: Annotated[CleanText, Field(max_length=300)] | None = None
+    city_id: int | None = None

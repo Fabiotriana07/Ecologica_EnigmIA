@@ -1439,17 +1439,17 @@ Aceptación: registrarse → abrir el enlace impreso en la consola → verificar
 ### Fase 2 — Publicar
 
 Backend
-- [ ] Modelos y migraciones: `departments`, `cities`, `categories`, `listings`, `listing_images`, `listing_views`, FTS5 con triggers.
-- [ ] Seed de ubicaciones y categorías con esquemas.
-- [ ] Servicio de atributos (validación por esquema) y máquina de estados.
-- [ ] Pipeline de imágenes y `LocalStorage`; avatar de usuario.
-- [ ] Endpoints de catálogo, ubicaciones, CRUD y transiciones de publicaciones, imágenes y `/me/listings`.
-- [ ] Pruebas de publicaciones e imágenes de la sección 14.2.
+- [x] Modelos y migraciones: `departments`, `cities`, `categories`, `listings`, `listing_images`, `listing_views`, FTS5 con triggers.
+- [x] Seed de ubicaciones y categorías con esquemas.
+- [x] Servicio de atributos (validación por esquema) y máquina de estados.
+- [x] Pipeline de imágenes y `LocalStorage`; avatar de usuario.
+- [x] Endpoints de catálogo, ubicaciones, CRUD y transiciones de publicaciones, imágenes y `/me/listings`.
+- [x] Pruebas de publicaciones e imágenes de la sección 14.2.
 
 Frontend
-- [ ] Asistente `/vender` de 5 pasos con autoguardado, `AttributeFields`, `CityCombobox` e `ImageUploader` (reordenar, portada, progreso, reducción previa).
-- [ ] Edición en `/vender/:id`.
-- [ ] `/mis-publicaciones` con pestañas, métricas y acciones según estado.
+- [x] Asistente `/vender` de 5 pasos con autoguardado, `AttributeFields`, `CityCombobox` e `ImageUploader` (reordenar, portada, progreso, reducción previa).
+- [x] Edición en `/vender/:id`.
+- [x] `/mis-publicaciones` con pestañas, métricas y acciones según estado.
 
 Aceptación: desde un viewport de 375 px se publica una lavadora con 3 fotos en menos de 3 minutos; las fotos quedan en WebP y sin EXIF; una transición inválida responde 409 y la UI lo explica; un borrador abandonado se retoma donde quedó.
 
@@ -1585,3 +1585,10 @@ Quien implementa agrega aquí cada decisión que no esté en este documento o qu
 | 28/12/2026 | `POST /users/me/password` devuelve `TokenOut`: revoca todas las sesiones y emite una nueva para el dispositivo actual. | Así no se cierra la sesión en el equipo desde donde se cambió la contraseña. |
 | 28/12/2026 | Cookie indicadora `eco_session=1` (no HttpOnly, sin datos) junto a la de refresh. | El frontend solo intenta restaurar la sesión al cargar si existe, y evita un 401 en cada visita anónima. |
 | 28/12/2026 | El avatar se implementa en la Fase 2, junto con el procesamiento de imágenes. | Reutiliza el mismo pipeline de Pillow. |
+| 28/12/2026 | Nuevo endpoint `GET /me/listings/{id}` que devuelve `OwnerListing` (con `publish_issues`). | El asistente necesita los valores crudos (atributos, ids) y saber qué falta para publicar; el detalle público es otra vista. |
+| 28/12/2026 | El grupo «Celulares y tablets» se divide en dos hojas: Celulares y Tablets. También «Videojuegos» → Consolas, «Hogar» → Aspiradoras y planchas, «Repuestos» → Repuestos y partes. | Un grupo y su hoja no pueden compartir slug. |
+| 28/12/2026 | Correos demo y admin en `example.com` (no `.local`). | El validador de correos rechaza dominios de uso especial como `.local`; `example.com` está reservado para ejemplos. |
+| 28/12/2026 | Dependencia `tzdata` en el backend. | Windows no trae la base de zonas horarias y `America/Bogota` fallaba. |
+| 28/12/2026 | Toda migración futura que haga `batch_alter_table('listings')` debe recrear los triggers de `listings_fts`. | En SQLite el modo batch recrea la tabla y se pierden sus triggers. |
+| 28/12/2026 | `seed --reset` revierte y reaplica las migraciones si no puede borrar el archivo de la BD. | En Windows el archivo queda bloqueado si el servidor está abierto o lo sincroniza OneDrive. |
+| 28/12/2026 | Reservar y marcar como vendida se exponen en las Fases 5 y 6 (la máquina de estados ya las contempla). | Dependen de conversaciones y ventas. |
