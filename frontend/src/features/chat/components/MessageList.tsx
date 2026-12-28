@@ -1,4 +1,4 @@
-import { AlertCircle, Check, Clock, HandCoins, Info, RotateCcw } from "lucide-react";
+import { AlertCircle, Check, Clock, Flag, HandCoins, Info, RotateCcw } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef } from "react";
 
 import { Spinner } from "@/components/common/States";
@@ -108,6 +108,7 @@ export function MessageList({
   onRetry,
   onOfferAction,
   offerBusy,
+  onReport,
 }: {
   messages: ThreadMessage[];
   role: "buyer" | "seller";
@@ -117,6 +118,7 @@ export function MessageList({
   onRetry: (message: ThreadMessage) => void;
   onOfferAction: (offerId: number, action: "accept" | "reject" | "withdraw") => void;
   offerBusy: boolean;
+  onReport?: (messageId: number) => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const lastKey = messages.at(-1)?.localId ?? messages.at(-1)?.id;
@@ -175,7 +177,7 @@ export function MessageList({
           return (
             <Fragment key={key}>
               {separator}
-              <li className={cn("flex", m.is_mine ? "justify-end" : "justify-start")}>
+              <li className={cn("group flex", m.is_mine ? "justify-end" : "justify-start")}>
                 <div
                   className={cn(
                     "flex max-w-[85%] flex-col sm:max-w-[70%]",
@@ -220,6 +222,17 @@ export function MessageList({
                       <>
                         {formatTime(m.created_at)}
                         {m.is_mine ? <Check className="size-3" aria-label="Enviado" /> : null}
+                        {!m.is_mine && m.kind === "text" && m.id && onReport ? (
+                          <button
+                            type="button"
+                            onClick={() => onReport(m.id)}
+                            aria-label="Reportar este mensaje"
+                            title="Reportar este mensaje"
+                            className="ml-1 inline-flex cursor-pointer items-center rounded p-0.5 group-hover:opacity-100 hover:bg-muted hover:text-destructive focus-visible:opacity-100 [@media(hover:hover)]:opacity-0"
+                          >
+                            <Flag className="size-3" aria-hidden="true" />
+                          </button>
+                        ) : null}
                       </>
                     )}
                   </span>

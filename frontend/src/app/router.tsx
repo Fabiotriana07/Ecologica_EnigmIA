@@ -2,9 +2,10 @@ import type { ComponentType } from "react";
 import { createBrowserRouter } from "react-router";
 
 import { AccountLayout } from "@/app/layouts/AccountLayout";
+import { AdminLayout } from "@/app/layouts/AdminLayout";
 import { RootLayout } from "@/app/layouts/RootLayout";
 import { FullPageSpinner } from "@/components/common/States";
-import { GuestOnly, RequireAuth } from "@/features/auth/guards";
+import { GuestOnly, RequireAdmin, RequireAuth } from "@/features/auth/guards";
 import NotFoundPage from "@/pages/NotFoundPage";
 import RouteErrorPage from "@/pages/RouteErrorPage";
 
@@ -66,6 +67,30 @@ export const router = createBrowserRouter([
                     lazy: page(() => import("@/pages/account/SalesHistoryPage")),
                   },
                   { path: "ventas", lazy: page(() => import("@/pages/account/SalesHistoryPage")) },
+                ],
+              },
+            ],
+          },
+
+          {
+            element: <RequireAdmin />,
+            children: [
+              {
+                path: "admin",
+                element: <AdminLayout />,
+                children: [
+                  { index: true, lazy: page(() => import("@/pages/admin/AdminDashboardPage")) },
+                  { path: "reportes", lazy: page(() => import("@/pages/admin/AdminReportsPage")) },
+                  {
+                    path: "publicaciones",
+                    lazy: page(() => import("@/pages/admin/AdminListingsPage")),
+                  },
+                  { path: "usuarios", lazy: page(() => import("@/pages/admin/AdminUsersPage")) },
+                  {
+                    path: "categorias",
+                    lazy: page(() => import("@/pages/admin/AdminCategoriesPage")),
+                  },
+                  { path: "auditoria", lazy: page(() => import("@/pages/admin/AdminAuditPage")) },
                 ],
               },
             ],

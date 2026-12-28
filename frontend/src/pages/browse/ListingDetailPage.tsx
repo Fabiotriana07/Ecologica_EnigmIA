@@ -44,6 +44,7 @@ import { FavoriteButton } from "@/features/favorites/FavoriteButton";
 import { renderFavorite } from "@/features/favorites/favorite-action";
 import { ListingGrid } from "@/features/listings/components/ListingGrid";
 import { SellerCard } from "@/features/listings/components/SellerCard";
+import { ReportButton } from "@/features/reports/ReportDialog";
 import { MarkSoldDialog } from "@/features/sales/MarkSoldDialog";
 import { ApiError } from "@/lib/api";
 import { DELIVERY_LABELS, type DeliveryOption } from "@/lib/constants";
@@ -469,6 +470,15 @@ function MainInfo({ listing }: { listing: ListingDetail }) {
         </div>
       </div>
       <SellerCard seller={listing.seller} />
+      {listing.permissions.can_report ? (
+        <div className="flex justify-end">
+          <ReportButton
+            targetType="listing"
+            targetId={listing.id}
+            targetLabel={<strong className="text-foreground">{listing.title}</strong>}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

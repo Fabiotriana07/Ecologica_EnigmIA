@@ -18,6 +18,7 @@ import { ConversationList } from "@/features/chat/components/ConversationList";
 import { MessageList } from "@/features/chat/components/MessageList";
 import { ThreadHeader } from "@/features/chat/components/ThreadHeader";
 import { useThread } from "@/features/chat/useThread";
+import { ReportDialog } from "@/features/reports/ReportDialog";
 import { errorMessage } from "@/lib/api";
 import { SAFETY_NOTICE } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -29,6 +30,7 @@ function Thread({ conversationId }: { conversationId: number }) {
   const offerAction = useOfferAction();
   const refreshChat = useRefreshChat();
   const [selling, setSelling] = useState(false);
+  const [reportingMessage, setReportingMessage] = useState<number | null>(null);
 
   if (
     thread.error === "not_found" ||
@@ -107,7 +109,17 @@ function Thread({ conversationId }: { conversationId: number }) {
         onRetry={(m) => void thread.send(m.body, m.localId).catch(() => undefined)}
         onOfferAction={(id, action) => void onOfferAction(id, action)}
         offerBusy={offerAction.isPending}
+        onReport={setReportingMessage}
       />
+      {reportingMessage ? (
+        <ReportDialog
+          open
+          onOpenChange={(open) => !open && setReportingMessage(null)}
+          targetType="message"
+          targetId={reportingMessage}
+          targetLabel={<>un mensaje de {conv.other_party.display_name}</>}
+        />
+      ) : null}
       <Composer
         disabled={!conv.permissions.can_send}
         disabledReason="Esta publicación ya no está disponible o la cuenta no está activa. Puedes leer el historial."

@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    admin,
     auth,
     browse,
     catalog,
@@ -10,6 +11,7 @@ from app.api.v1 import (
     listings,
     notifications,
     profiles,
+    reports,
     sales,
     users,
 )
@@ -27,3 +29,5 @@ api_router.include_router(favorites.router)
 api_router.include_router(conversations.router)
 api_router.include_router(notifications.router)
 api_router.include_router(sales.router)
+api_router.include_router(reports.router)
+api_router.include_router(admin.router)

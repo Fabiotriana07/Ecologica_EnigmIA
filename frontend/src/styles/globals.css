@@ -38,6 +38,9 @@
   --success: #1f7a4d;
   --warning: #9a5b00;
   --info: #1e5a8a;
+  /* Marcas de gráficos (validado con dataviz: banda, croma y contraste) */
+  --chart-1: #2f8a61;
+  --chart-grid: #ebe8e0;
 
   --cond-like-new-bg: #e6f0ea;
   --cond-like-new-fg: #1f5c46;
@@ -75,6 +78,8 @@
   --success: #5db58d;
   --warning: #e0a24a;
   --info: #7fb4de;
+  --chart-1: #3fa674;
+  --chart-grid: #262b27;
 
   --cond-like-new-bg: #1c3328;
   --cond-like-new-fg: #9fd9bd;
@@ -112,6 +117,8 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-info: var(--info);
+  --color-chart-1: var(--chart-1);
+  --color-chart-grid: var(--chart-grid);
 
   --color-cond-like-new-bg: var(--cond-like-new-bg);
   --color-cond-like-new-fg: var(--cond-like-new-fg);

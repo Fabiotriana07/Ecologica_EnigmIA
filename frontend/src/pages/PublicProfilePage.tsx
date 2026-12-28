@@ -6,10 +6,12 @@ import { Pagination } from "@/components/common/Pagination";
 import { EmptyState, ErrorState, FullPageSpinner } from "@/components/common/States";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAuth } from "@/features/auth/auth-context";
 import { renderFavorite } from "@/features/favorites/favorite-action";
 import { ListingGrid } from "@/features/listings/components/ListingGrid";
 import { RatingStars, SellerBadges } from "@/features/listings/components/SellerCard";
 import { useProfile, useProfileListings, useProfileReviews } from "@/features/profile/api";
+import { ReportButton } from "@/features/reports/ReportDialog";
 import { ApiError } from "@/lib/api";
 import { formatDate, formatNumber, formatRelative } from "@/lib/format";
 import NotFoundPage from "@/pages/NotFoundPage";
@@ -35,6 +37,7 @@ export default function PublicProfilePage() {
   const profile = useProfile(valid ? userId : null);
   const listings = useProfileListings(valid ? userId : null, listingsPage);
   const reviews = useProfileReviews(valid ? userId : null, reviewsPage);
+  const { user } = useAuth();
 
   if (!valid) return <NotFoundPage />;
   if (profile.isPending) return <FullPageSpinner />;
@@ -47,6 +50,7 @@ export default function PublicProfilePage() {
     );
   }
   const p = profile.data;
+  const isSelf = user?.id === p.id;
 
   return (
     <div className="container-page pt-6 pb-12 md:pt-10">
@@ -81,6 +85,15 @@ export default function PublicProfilePage() {
           <Stat icon={Leaf} value={formatNumber(p.items_reused)} label="Aparatos reutilizados" />
         </div>
       </header>
+      {isSelf ? null : (
+        <div className="mt-2 flex justify-end">
+          <ReportButton
+            targetType="user"
+            targetId={p.id}
+            targetLabel={<strong className="text-foreground">{p.display_name}</strong>}
+          />
+        </div>
+      )}
 
       <Tabs defaultValue="listings" className="mt-8">
         <TabsList>
@@ -139,6 +152,17 @@ export default function PublicProfilePage() {
                     <RatingStars value={r.rating} />
                   </div>
                   {r.comment ? <p className="mt-3 text-[15px]">{r.comment}</p> : null}
+                  {isSelf ? null : (
+                    <div className="mt-2 flex justify-end">
+                      <ReportButton
+                        targetType="review"
+                        targetId={r.id}
+                        label="Reportar"
+                        className="text-xs"
+                        targetLabel={<>la reseña de {r.reviewer_name}</>}
+                      />
+                    </div>
+                  )}
                 </li>
               ))}
               {reviews.data ? (

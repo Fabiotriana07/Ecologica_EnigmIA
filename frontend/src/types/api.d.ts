@@ -968,10 +968,515 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/reports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reportar una publicación, un usuario, un mensaje o una reseña */
+    post: operations["create_report_api_v1_reports_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/stats": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Métricas del panel */
+    get: operations["stats_api_v1_admin_stats_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/reports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Cola de reportes */
+    get: operations["reports_api_v1_admin_reports_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/reports/{report_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Resolver un reporte */
+    patch: operations["resolve_report_api_v1_admin_reports__report_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/admin/listings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Publicaciones */
+    get: operations["listings_api_v1_admin_listings_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/listings/{listing_id}/hide": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ocultar publicación */
+    post: operations["hide_listing_api_v1_admin_listings__listing_id__hide_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/listings/{listing_id}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Restaurar publicación oculta */
+    post: operations["restore_listing_api_v1_admin_listings__listing_id__restore_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/users": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Usuarios */
+    get: operations["users_api_v1_admin_users_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/users/{user_id}/suspend": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Suspender */
+    post: operations["suspend_user_api_v1_admin_users__user_id__suspend_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/users/{user_id}/reactivate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reactivar */
+    post: operations["reactivate_user_api_v1_admin_users__user_id__reactivate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/users/{user_id}/role": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Cambiar rol */
+    patch: operations["set_role_api_v1_admin_users__user_id__role_patch"];
+    trace?: never;
+  };
+  "/api/v1/admin/reviews/{review_id}/hide": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ocultar reseña */
+    post: operations["hide_review_api_v1_admin_reviews__review_id__hide_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/reviews/{review_id}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mostrar reseña */
+    post: operations["restore_review_api_v1_admin_reviews__review_id__restore_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/categories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Todas las categorías */
+    get: operations["categories_api_v1_admin_categories_get"];
+    put?: never;
+    /** Crear categoría */
+    post: operations["create_category_api_v1_admin_categories_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/categories/{category_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Editar categoría (no se borran: se desactivan) */
+    patch: operations["update_category_api_v1_admin_categories__category_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/admin/audit-logs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Registro de auditoría */
+    get: operations["audit_logs_api_v1_admin_audit_logs_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** AdminCategory */
+    AdminCategory: {
+      /** Id */
+      id: number;
+      /** Parent Id */
+      parent_id: number | null;
+      /** Slug */
+      slug: string;
+      /** Name */
+      name: string;
+      /** Icon */
+      icon: string;
+      /** Description */
+      description: string | null;
+      /** Attribute Schema */
+      attribute_schema: {
+        [key: string]: unknown;
+      };
+      /** Avg Weight Kg */
+      avg_weight_kg: number | null;
+      /** Sort Order */
+      sort_order: number;
+      /** Is Active */
+      is_active: boolean;
+      /** Listings Count */
+      listings_count: number;
+    };
+    /** AdminListing */
+    AdminListing: {
+      /** Id */
+      id: number;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string | null;
+      /** Price */
+      price: number | null;
+      status: components["schemas"]["ListingStatus"];
+      cover: components["schemas"]["CoverOut"] | null;
+      /** Seller Id */
+      seller_id: number;
+      /** Seller Name */
+      seller_name: string;
+      /** Category */
+      category: string;
+      /** Hidden Reason */
+      hidden_reason: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Published At */
+      published_at: string | null;
+    };
+    /** AdminPage[AdminListing] */
+    AdminPage_AdminListing_: {
+      /** Items */
+      items: components["schemas"]["AdminListing"][];
+      /** Total */
+      total: number;
+      /** Page */
+      page: number;
+      /** Page Size */
+      page_size: number;
+      /** Pages */
+      pages: number;
+    };
+    /** AdminPage[AdminReport] */
+    AdminPage_AdminReport_: {
+      /** Items */
+      items: components["schemas"]["AdminReport"][];
+      /** Total */
+      total: number;
+      /** Page */
+      page: number;
+      /** Page Size */
+      page_size: number;
+      /** Pages */
+      pages: number;
+    };
+    /** AdminPage[AdminUser] */
+    AdminPage_AdminUser_: {
+      /** Items */
+      items: components["schemas"]["AdminUser"][];
+      /** Total */
+      total: number;
+      /** Page */
+      page: number;
+      /** Page Size */
+      page_size: number;
+      /** Pages */
+      pages: number;
+    };
+    /** AdminPage[AuditOut] */
+    AdminPage_AuditOut_: {
+      /** Items */
+      items: components["schemas"]["AuditOut"][];
+      /** Total */
+      total: number;
+      /** Page */
+      page: number;
+      /** Page Size */
+      page_size: number;
+      /** Pages */
+      pages: number;
+    };
+    /** AdminReport */
+    AdminReport: {
+      /** Id */
+      id: number;
+      target_type: components["schemas"]["ReportTarget"];
+      /** Target Id */
+      target_id: number;
+      reason: components["schemas"]["ReportReason"];
+      /** Details */
+      details: string | null;
+      status: components["schemas"]["ReportStatus"];
+      /** Reporter Id */
+      reporter_id: number;
+      /** Reporter Name */
+      reporter_name: string;
+      /** Resolution Note */
+      resolution_note: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Resolved At */
+      resolved_at: string | null;
+      target: components["schemas"]["TargetSummary"];
+      /** Open Reports On Target */
+      open_reports_on_target: number;
+    };
+    /** AdminReview */
+    AdminReview: {
+      /** Id */
+      id: number;
+      /** Rating */
+      rating: number;
+      /** Comment */
+      comment: string | null;
+      /** Is Hidden */
+      is_hidden: boolean;
+      /** Reviewer Name */
+      reviewer_name: string;
+      /** Reviewee Id */
+      reviewee_id: number;
+      /** Reviewee Name */
+      reviewee_name: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /** AdminStats */
+    AdminStats: {
+      /** Users Total */
+      users_total: number;
+      /** Users New 7D */
+      users_new_7d: number;
+      /** Listings Active */
+      listings_active: number;
+      /** Sales 30D */
+      sales_30d: number;
+      /** Reports Open */
+      reports_open: number;
+      /** Kg Reused */
+      kg_reused: number;
+      /** Listings Per Day */
+      listings_per_day: components["schemas"]["DayCount"][];
+      /** Active By Category */
+      active_by_category: components["schemas"]["CategoryCount"][];
+    };
+    /** AdminUser */
+    AdminUser: {
+      /** Id */
+      id: number;
+      /** Email */
+      email: string;
+      /** Display Name */
+      display_name: string;
+      /** Full Name */
+      full_name: string;
+      role: components["schemas"]["UserRole"];
+      status: components["schemas"]["UserStatus"];
+      /** Suspended Reason */
+      suspended_reason: string | null;
+      /** Email Verified */
+      email_verified: boolean;
+      /** Active Listings */
+      active_listings: number;
+      /** Sales Count */
+      sales_count: number;
+      /** Rating Avg */
+      rating_avg: number;
+      /** Rating Count */
+      rating_count: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Last Login At */
+      last_login_at: string | null;
+    };
+    /** AuditOut */
+    AuditOut: {
+      /** Id */
+      id: number;
+      /** Actor Id */
+      actor_id: number | null;
+      /** Actor Name */
+      actor_name: string | null;
+      /** Action */
+      action: string;
+      /** Entity Type */
+      entity_type: string;
+      /** Entity Id */
+      entity_id: number | null;
+      /** Meta */
+      meta: {
+        [key: string]: unknown;
+      };
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
     /** Body_upload_avatar_api_v1_users_me_avatar_put */
     Body_upload_avatar_api_v1_users_me_avatar_put: {
       /**
@@ -988,11 +1493,50 @@ export interface components {
        */
       file: string;
     };
+    /** CategoryCount */
+    CategoryCount: {
+      /** Category */
+      category: string;
+      /** Count */
+      count: number;
+    };
     /** CategoryDetail */
     CategoryDetail: {
       category: components["schemas"]["CategoryOut"];
       /** Breadcrumbs */
       breadcrumbs: components["schemas"]["CategoryRef"][];
+    };
+    /** CategoryIn */
+    CategoryIn: {
+      /** Parent Id */
+      parent_id?: number | null;
+      /** Slug */
+      slug: string;
+      /** Name */
+      name: string;
+      /**
+       * Icon
+       * @default package
+       */
+      icon: string;
+      /** Description */
+      description?: string | null;
+      /** Attribute Schema */
+      attribute_schema?: {
+        [key: string]: unknown;
+      };
+      /** Avg Weight Kg */
+      avg_weight_kg?: number | null;
+      /**
+       * Sort Order
+       * @default 0
+       */
+      sort_order: number;
+      /**
+       * Is Active
+       * @default true
+       */
+      is_active: boolean;
     };
     /** CategoryOut */
     CategoryOut: {
@@ -1027,6 +1571,25 @@ export interface components {
       name: string;
       /** Icon */
       icon: string;
+    };
+    /** CategoryUpdate */
+    CategoryUpdate: {
+      /** Name */
+      name?: string | null;
+      /** Icon */
+      icon?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Attribute Schema */
+      attribute_schema?: {
+        [key: string]: unknown;
+      } | null;
+      /** Avg Weight Kg */
+      avg_weight_kg?: number | null;
+      /** Sort Order */
+      sort_order?: number | null;
+      /** Is Active */
+      is_active?: boolean | null;
     };
     /** ChangePasswordIn */
     ChangePasswordIn: {
@@ -1164,6 +1727,16 @@ export interface components {
       width: number;
       /** Height */
       height: number;
+    };
+    /** DayCount */
+    DayCount: {
+      /**
+       * Day
+       * Format: date
+       */
+      day: string;
+      /** Count */
+      count: number;
     };
     /** DeleteAccountIn */
     DeleteAccountIn: {
@@ -1733,6 +2306,11 @@ export interface components {
       /** Items Reused */
       items_reused: number;
     };
+    /** ReasonIn */
+    ReasonIn: {
+      /** Reason */
+      reason: string;
+    };
     /** RegisterIn */
     RegisterIn: {
       /**
@@ -1747,6 +2325,36 @@ export interface components {
       /** Display Name */
       display_name?: string | null;
     };
+    /** ReportCreated */
+    ReportCreated: {
+      /** Id */
+      id: number;
+      status: components["schemas"]["ReportStatus"];
+    };
+    /** ReportIn */
+    ReportIn: {
+      target_type: components["schemas"]["ReportTarget"];
+      /** Target Id */
+      target_id: number;
+      reason: components["schemas"]["ReportReason"];
+      /** Details */
+      details?: string | null;
+    };
+    /**
+     * ReportReason
+     * @enum {string}
+     */
+    ReportReason: "prohibited_item" | "fraud" | "wrong_info" | "offensive" | "spam" | "other";
+    /**
+     * ReportStatus
+     * @enum {string}
+     */
+    ReportStatus: "open" | "resolved" | "dismissed";
+    /**
+     * ReportTarget
+     * @enum {string}
+     */
+    ReportTarget: "listing" | "user" | "message" | "review";
     /** ReserveIn */
     ReserveIn: {
       /** Buyer Id */
@@ -1758,6 +2366,22 @@ export interface components {
       token: string;
       /** New Password */
       new_password: string;
+    };
+    /** ResolveIn */
+    ResolveIn: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "resolved" | "dismissed";
+      /** Resolution Note */
+      resolution_note?: string | null;
+      /**
+       * Action
+       * @default none
+       * @enum {string}
+       */
+      action: "none" | "hide_target" | "suspend_user";
     };
     /** ResolvedAttribute */
     ResolvedAttribute: {
@@ -1811,6 +2435,10 @@ export interface components {
       page_size: number;
       /** Pages */
       pages: number;
+    };
+    /** RoleIn */
+    RoleIn: {
+      role: components["schemas"]["UserRole"];
     };
     /** SaleListing */
     SaleListing: {
@@ -1889,6 +2517,21 @@ export interface components {
       /** Badges */
       badges?: string[];
     };
+    /** TargetSummary */
+    TargetSummary: {
+      /** Label */
+      label: string;
+      /** Link */
+      link: string | null;
+      /** Owner Id */
+      owner_id: number | null;
+      /** Owner Name */
+      owner_name: string | null;
+      /** Status */
+      status: string | null;
+      /** Excerpt */
+      excerpt: string | null;
+    };
     /** TokenOut */
     TokenOut: {
       /** Access Token */
@@ -1942,6 +2585,11 @@ export interface components {
      * @enum {string}
      */
     UserRole: "user" | "admin";
+    /**
+     * UserStatus
+     * @enum {string}
+     */
+    UserStatus: "active" | "suspended" | "deleted";
     /** UserUpdate */
     UserUpdate: {
       /** Full Name */
@@ -3921,6 +4569,548 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["MyReviewOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_report_api_v1_reports_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReportIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReportCreated"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  stats_api_v1_admin_stats_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminStats"];
+        };
+      };
+    };
+  };
+  reports_api_v1_admin_reports_get: {
+    parameters: {
+      query?: {
+        status?: components["schemas"]["ReportStatus"] | null;
+        target_type?: components["schemas"]["ReportTarget"] | null;
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminPage_AdminReport_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  resolve_report_api_v1_admin_reports__report_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        report_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ResolveIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminReport"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  listings_api_v1_admin_listings_get: {
+    parameters: {
+      query?: {
+        status?: components["schemas"]["ListingStatus"] | null;
+        q?: string | null;
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminPage_AdminListing_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  hide_listing_api_v1_admin_listings__listing_id__hide_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        listing_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReasonIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  restore_listing_api_v1_admin_listings__listing_id__restore_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        listing_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminListing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  users_api_v1_admin_users_get: {
+    parameters: {
+      query?: {
+        status?: components["schemas"]["UserStatus"] | null;
+        q?: string | null;
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminPage_AdminUser_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  suspend_user_api_v1_admin_users__user_id__suspend_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReasonIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminUser"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reactivate_user_api_v1_admin_users__user_id__reactivate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminUser"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_role_api_v1_admin_users__user_id__role_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RoleIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminUser"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  hide_review_api_v1_admin_reviews__review_id__hide_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        review_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminReview"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  restore_review_api_v1_admin_reviews__review_id__restore_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        review_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminReview"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  categories_api_v1_admin_categories_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminCategory"][];
+        };
+      };
+    };
+  };
+  create_category_api_v1_admin_categories_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CategoryIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminCategory"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_category_api_v1_admin_categories__category_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        category_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CategoryUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminCategory"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  audit_logs_api_v1_admin_audit_logs_get: {
+    parameters: {
+      query?: {
+        action?: string | null;
+        entity_type?: string | null;
+        actor_id?: number | null;
+        page?: number;
+        page_size?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminPage_AuditOut_"];
         };
       };
       /** @description Validation Error */

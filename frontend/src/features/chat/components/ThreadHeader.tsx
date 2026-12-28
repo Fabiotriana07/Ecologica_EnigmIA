@@ -1,4 +1,5 @@
-import { ArrowLeft, Bookmark, BookmarkX, HandCoins, MoreVertical } from "lucide-react";
+import { ArrowLeft, Bookmark, BookmarkX, Flag, HandCoins, MoreVertical } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
@@ -7,12 +8,14 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useReservation } from "@/features/chat/api";
 import { OfferDialog } from "@/features/chat/components/ChatDialogs";
 import { StatusBadge } from "@/features/listings/components/badges";
 import { ListingPhoto } from "@/features/listings/components/ListingPhoto";
+import { ReportDialog } from "@/features/reports/ReportDialog";
 import { errorMessage } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { listingPath, profilePath } from "@/lib/paths";
@@ -30,6 +33,10 @@ export function ThreadHeader({
   const reservation = useReservation();
   const { listing, permissions, other_party: other } = conversation;
   const perms = permissions;
+  const isSeller = conversation.role === "seller";
+  const hasSellerActions =
+    isSeller && Boolean(perms.can_reserve || perms.can_unreserve || extraActions);
+  const [reporting, setReporting] = useState(false);
 
   async function reserve(action: "reserve" | "unreserve") {
     try {
@@ -107,31 +114,41 @@ export function ThreadHeader({
               }
             />
           ) : null}
-          {conversation.role === "seller" &&
-          (perms.can_reserve || perms.can_unreserve || extraActions) ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="icon-sm" variant="ghost" aria-label="Acciones de la publicación">
-                  <MoreVertical />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
-                {perms.can_reserve ? (
-                  <DropdownMenuItem onSelect={() => void reserve("reserve")}>
-                    <Bookmark aria-hidden="true" /> Reservar para {other.display_name}
-                  </DropdownMenuItem>
-                ) : null}
-                {perms.can_unreserve ? (
-                  <DropdownMenuItem onSelect={() => void reserve("unreserve")}>
-                    <BookmarkX aria-hidden="true" /> Quitar la reserva
-                  </DropdownMenuItem>
-                ) : null}
-                {extraActions}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-sm" variant="ghost" aria-label="Más acciones">
+                <MoreVertical />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              {isSeller && perms.can_reserve ? (
+                <DropdownMenuItem onSelect={() => void reserve("reserve")}>
+                  <Bookmark aria-hidden="true" /> Reservar para {other.display_name}
+                </DropdownMenuItem>
+              ) : null}
+              {isSeller && perms.can_unreserve ? (
+                <DropdownMenuItem onSelect={() => void reserve("unreserve")}>
+                  <BookmarkX aria-hidden="true" /> Quitar la reserva
+                </DropdownMenuItem>
+              ) : null}
+              {isSeller ? extraActions : null}
+              {hasSellerActions ? <DropdownMenuSeparator /> : null}
+              <DropdownMenuItem onSelect={() => setReporting(true)}>
+                <Flag aria-hidden="true" /> Reportar a {other.display_name}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
+      {reporting ? (
+        <ReportDialog
+          open={reporting}
+          onOpenChange={setReporting}
+          targetType="user"
+          targetId={other.id}
+          targetLabel={<strong className="text-foreground">{other.display_name}</strong>}
+        />
+      ) : null}
     </div>
   );
 }

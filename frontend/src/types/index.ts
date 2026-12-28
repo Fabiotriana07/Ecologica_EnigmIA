@@ -38,6 +38,21 @@ export type Counters = Schemas["Counters"];
 export type Sale = Schemas["SaleOut"];
 export type SalePage = Schemas["SalePage"];
 
+export type AdminStats = Schemas["AdminStats"];
+export type AdminReport = Schemas["AdminReport"];
+export type AdminListing = Schemas["AdminListing"];
+export type AdminUser = Schemas["AdminUser"];
+export type AdminCategory = Schemas["AdminCategory"];
+export type AuditEntry = Schemas["AuditOut"];
+
+export interface AdminPage<T> {
+  items: T[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
 /** Campo de la ficha técnica de una categoría (attribute_schema.fields[]). */
 export interface AttributeField {
   key: string;

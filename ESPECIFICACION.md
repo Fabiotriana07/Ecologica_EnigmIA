@@ -1521,14 +1521,14 @@ Aceptación: tras marcar vendida con comprador, ambos reciben la invitación, ca
 ### Fase 7 — Moderación y administración
 
 Backend
-- [ ] Modelos y migración: `reports`, `audit_logs`.
-- [ ] `POST /reports` y todos los endpoints de `/admin` con auditoría.
-- [ ] Ocultar y restaurar publicaciones y reseñas; suspender y reactivar usuarios (revoca sesiones); CRUD de categorías con validación de esquema.
-- [ ] Pruebas de admin de la sección 14.2.
+- [x] Modelos y migración: `reports`, `audit_logs`.
+- [x] `POST /reports` y todos los endpoints de `/admin` con auditoría.
+- [x] Ocultar y restaurar publicaciones y reseñas; suspender y reactivar usuarios (revoca sesiones); CRUD de categorías con validación de esquema.
+- [x] Pruebas de admin de la sección 14.2.
 
 Frontend
-- [ ] `ReportDialog` para publicación, usuario, mensaje y reseña.
-- [ ] `/admin`: dashboard con métricas y gráficos, cola de reportes con panel lateral, tablas de publicaciones y usuarios, categorías con editor de esquema y vista previa, auditoría.
+- [x] `ReportDialog` para publicación, usuario, mensaje y reseña.
+- [x] `/admin`: dashboard con métricas y gráficos, cola de reportes con panel lateral, tablas de publicaciones y usuarios, categorías con editor de esquema y vista previa, auditoría.
 
 Aceptación: un reporte resuelto con "ocultar" saca la publicación de la búsqueda al instante, notifica al vendedor y a quien reportó, y queda en la auditoría; un usuario no admin que abre `/admin` ve la página 404 y la API le responde 403.
 
@@ -1600,3 +1600,9 @@ Quien implementa agrega aquí cada decisión que no esté en este documento o qu
 | 28/12/2026 | `/me/counters` cuenta conversaciones con mensajes sin leer (no mensajes sueltos). | Es lo que muestra el badge del header. |
 | 28/12/2026 | Los mensajes del sistema causados por una acción propia (aceptar, reservar…) no cuentan como no leídos para quien la hizo. | Evita badges falsos. |
 | 28/12/2026 | El hilo resincroniza los 50 mensajes recientes cuando llega un evento de oferta o reserva. | El sondeo con `after_id` solo trae mensajes nuevos y no actualizaba el estado de ofertas anteriores. |
+| 28/12/2026 | Tablas del panel admin con los componentes `Table` de shadcn, sin TanStack Table. | Paginación, filtros y búsqueda ya van en el servidor; una librería de tablas no aportaba nada aquí. |
+| 28/12/2026 | Gráficas del dashboard con Recharts y un solo color de serie (`--chart-1`: `#2f8a61` claro / `#3fa674` oscuro), cada una con su vista de tabla. | Una sola serie por gráfica: el color no codifica identidad; contraste verificado con el validador de paletas. |
+| 28/12/2026 | `audit.record` usa parámetros solo posicionales antes de `**meta`. | Un dato de meta llamado `action` chocaba con el parámetro del mismo nombre. |
+| 28/12/2026 | Resolver un reporte con «ocultar» o «suspender» cierra todos los reportes abiertos sobre el mismo objetivo y notifica a cada persona que reportó. | Evita que la cola quede con reportes duplicados de algo ya atendido. |
+| 28/12/2026 | Los administradores ven el detalle de cualquier publicación (también ocultas y borradores). | Necesitan revisar lo que moderan; para el resto siguen siendo 404. |
+| 28/12/2026 | El editor de ficha técnica valida la forma de cada campo en el navegador antes de mostrar la vista previa; el servidor vuelve a validar al guardar. | Un JSON a medio escribir no debe romper la vista previa. |
