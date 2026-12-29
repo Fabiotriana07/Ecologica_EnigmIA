@@ -296,8 +296,8 @@ DEMO: list[dict[str, Any]] = [
     {
         "s": 1,
         "c": "minibares",
-        "t": "Minibar Challenger 90 L ideal para estudio",
-        "b": "Challenger",
+        "t": "Minibar Haceb 90 L ideal para estudio",
+        "b": "Haceb",
         "y": 2021,
         "p": 380000,
         "cond": "like_new",
