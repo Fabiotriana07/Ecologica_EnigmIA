@@ -21,6 +21,9 @@ export function CityCombobox({
   id,
   placeholder = "Elige la ciudad",
   describedBy,
+  label,
+  "aria-describedby": ariaDescribedBy,
+  "aria-invalid": ariaInvalid,
 }: {
   value: City | null;
   onChange: (city: City | null) => void;
@@ -28,6 +31,11 @@ export function CityCombobox({
   id?: string;
   placeholder?: string;
   describedBy?: string;
+  /** Nombre accesible si no hay un <label> asociado al id. */
+  label?: string;
+  /** Los pone `Field` al clonar el control. */
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -42,8 +50,9 @@ export function CityCombobox({
           type="button"
           role="combobox"
           aria-expanded={open}
-          aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
+          aria-invalid={invalid || ariaInvalid || undefined}
+          aria-describedby={describedBy ?? ariaDescribedBy}
+          aria-label={label}
           className={cn(
             "flex h-11 w-full cursor-pointer items-center gap-2 rounded-md border border-input bg-card px-3 text-left text-base shadow-xs transition-[box-shadow,border-color] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
             invalid && "border-destructive",

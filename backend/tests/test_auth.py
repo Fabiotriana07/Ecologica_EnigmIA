@@ -55,6 +55,19 @@ def test_register_creates_session_and_sends_verification(client: TestClient) -> 
     assert "/verificar?token=" in OUTBOX[0].text
 
 
+def test_testing_outbox_exposes_emails_only_for_that_address(client: TestClient) -> None:
+    client.post("/api/v1/auth/register", json=REGISTER)
+    res = client.get("/api/v1/testing/outbox", params={"to": "NUEVA.persona@example.com"})
+    assert res.status_code == 200
+    emails = res.json()
+    assert len(emails) == 1
+    assert "/verificar?token=" in emails[0]["text"]
+    other = client.get("/api/v1/testing/outbox", params={"to": "otra@example.com"})
+    assert other.json() == []
+    # No aparece en el esquema OpenAPI que consume el frontend.
+    assert "/api/v1/testing/outbox" not in client.get("/openapi.json").json()["paths"]
+
+
 def test_register_duplicate_email(client: TestClient, make_user: Callable[..., User]) -> None:
     make_user(email="nueva.persona@example.com")
     res = client.post("/api/v1/auth/register", json=REGISTER)

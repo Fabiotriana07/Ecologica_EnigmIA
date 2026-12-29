@@ -15,6 +15,7 @@ from app.api.v1 import (
     sales,
     users,
 )
+from app.core.config import settings
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health.router)
@@ -31,3 +32,8 @@ api_router.include_router(notifications.router)
 api_router.include_router(sales.router)
 api_router.include_router(reports.router)
 api_router.include_router(admin.router)
+
+if settings.env == "test":
+    from app.api.v1 import testing
+
+    api_router.include_router(testing.router)

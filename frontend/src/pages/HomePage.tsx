@@ -119,7 +119,7 @@ function ImpactBand() {
           ))}
         </dl>
       </div>
-      <p className="relative mt-6 text-xs text-white/60">
+      <p className="relative mt-6 text-xs text-white/80">
         * Estimado según el peso promedio de cada tipo de aparato.
       </p>
     </section>

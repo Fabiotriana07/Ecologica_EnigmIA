@@ -2,7 +2,7 @@ import { CheckCircle2, Store } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { Field, FormError } from "@/components/common/Field";
+import { Field, FormError, PrefixInput } from "@/components/common/Field";
 import { Spinner } from "@/components/common/States";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { useInterested } from "@/features/chat/api";
 import { useMarkSold } from "@/features/sales/api";
 import { ApiError, errorMessage } from "@/lib/api";
@@ -184,17 +183,13 @@ export function MarkSoldDialog({
                 )}
               </fieldset>
               <Field label="Precio final">
-                <div className="relative">
-                  <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-semibold text-muted-foreground">
-                    $
-                  </span>
-                  <Input
-                    inputMode="numeric"
-                    value={formatThousands(amount)}
-                    onChange={(e) => setAmount(parseDigits(e.target.value))}
-                    className="pl-8 font-semibold tabular"
-                  />
-                </div>
+                <PrefixInput
+                  prefix="$"
+                  inputMode="numeric"
+                  value={formatThousands(amount)}
+                  onChange={(e) => setAmount(parseDigits(e.target.value))}
+                  className="font-semibold tabular"
+                />
               </Field>
               <DialogFooter>
                 <Button type="button" variant="ghost" onClick={() => close(false)}>

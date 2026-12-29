@@ -75,6 +75,7 @@ export function AvatarUploader({ hasAvatar }: { hasAvatar: boolean }) {
         accept="image/jpeg,image/png,image/webp"
         className="sr-only"
         tabIndex={-1}
+        aria-label="Elegir foto de perfil"
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) void upload(file);

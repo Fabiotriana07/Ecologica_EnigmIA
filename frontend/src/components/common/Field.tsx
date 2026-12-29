@@ -21,6 +21,11 @@ interface FieldProps {
   /** Un solo control (input, textarea…). Recibe id, aria-invalid y aria-describedby. */
   children: ReactElement<Record<string, unknown>>;
   counter?: { value: number; max: number };
+  /**
+   * Para controles que no reciben `id` en su raíz (p. ej. el `Select` de Radix): la etiqueta
+   * apunta a este id, que debes poner tú en el elemento enfocable (el `SelectTrigger`).
+   */
+  controlId?: string;
 }
 
 export function Field({
@@ -31,18 +36,21 @@ export function Field({
   className,
   children,
   counter,
+  controlId,
 }: FieldProps) {
   const autoId = useId();
-  const id = (children.props.id as string | undefined) ?? autoId;
+  const id = controlId ?? (children.props.id as string | undefined) ?? autoId;
   const describedBy = error ? `${id}-error` : description ? `${id}-description` : undefined;
 
-  const control = isValidElement(children)
-    ? cloneElement(children, {
-        id,
-        "aria-invalid": error ? true : undefined,
-        "aria-describedby": describedBy,
-      })
-    : children;
+  const control = controlId
+    ? children
+    : isValidElement(children)
+      ? cloneElement(children, {
+          id,
+          "aria-invalid": error ? true : undefined,
+          "aria-describedby": describedBy,
+        })
+      : children;
 
   return (
     <div className={cn("space-y-1.5", className)}>
@@ -72,6 +80,29 @@ export function Field({
           {description}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * Input con un prefijo visual (p. ej. «$»). Úsalo dentro de `Field` en vez de envolver un
+ * `Input` en un div: así el id y los atributos ARIA llegan al input y la etiqueta lo nombra.
+ */
+export function PrefixInput({
+  prefix,
+  wrapperClassName,
+  className,
+  ...props
+}: React.ComponentProps<"input"> & { prefix: ReactNode; wrapperClassName?: string }) {
+  return (
+    <div className={cn("relative", wrapperClassName)}>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-lg font-semibold text-muted-foreground"
+      >
+        {prefix}
+      </span>
+      <Input {...props} className={cn("pl-8", className)} />
     </div>
   );
 }

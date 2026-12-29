@@ -3,7 +3,7 @@
 import math
 
 from sqlalchemy import ColumnElement, and_, func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import settings
 from app.core.database import utcnow
@@ -306,6 +306,8 @@ def list_conversations(db: Session, user: User, page: int, page_size: int) -> Co
     convs = list(
         db.scalars(
             base.order_by(Conversation.last_message_at.desc(), Conversation.id.desc())
+            # La portada de cada publicación en una sola consulta (evita N+1).
+            .options(selectinload(Conversation.listing).selectinload(Listing.images))
             .limit(page_size)
             .offset((page - 1) * page_size)
         ).unique()

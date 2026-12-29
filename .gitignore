@@ -16,6 +16,7 @@ htmlcov/
 # Datos locales del backend
 backend/data/
 backend/media/
+backend/backups/
 
 # Node / frontend
 node_modules/

@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
-import { Field, FormError } from "@/components/common/Field";
+import { Field, FormError, PrefixInput } from "@/components/common/Field";
 import { Spinner } from "@/components/common/States";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +15,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { QuickReplies } from "@/features/chat/components/Composer";
 import { useCreateOffer, useStartConversation } from "@/features/chat/api";
@@ -176,18 +175,14 @@ export function OfferDialog({
             </div>
           ) : null}
           <Field label="Tu oferta" description={`Mínimo ${formatPrice(minOffer)}`}>
-            <div className="relative">
-              <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-lg font-semibold text-muted-foreground">
-                $
-              </span>
-              <Input
-                inputMode="numeric"
-                value={formatThousands(amount)}
-                onChange={(e) => setAmount(parseDigits(e.target.value))}
-                className="h-12 pl-8 text-lg font-semibold tabular"
-                placeholder={formatThousands(suggestions[0] ?? minOffer)}
-              />
-            </div>
+            <PrefixInput
+              prefix="$"
+              inputMode="numeric"
+              value={formatThousands(amount)}
+              onChange={(e) => setAmount(parseDigits(e.target.value))}
+              className="h-12 text-lg font-semibold tabular"
+              placeholder={formatThousands(suggestions[0] ?? minOffer)}
+            />
           </Field>
           <Field label="Mensaje" optional counter={{ value: note.length, max: 500 }}>
             <Textarea

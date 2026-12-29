@@ -3,6 +3,7 @@ import { createBrowserRouter } from "react-router";
 
 import { AccountLayout } from "@/app/layouts/AccountLayout";
 import { AdminLayout } from "@/app/layouts/AdminLayout";
+import { HelpLayout } from "@/app/layouts/HelpLayout";
 import { RootLayout } from "@/app/layouts/RootLayout";
 import { FullPageSpinner } from "@/components/common/States";
 import { GuestOnly, RequireAdmin, RequireAuth } from "@/features/auth/guards";
@@ -30,6 +31,20 @@ export const router = createBrowserRouter([
           { path: "u/:id", lazy: page(() => import("@/pages/PublicProfilePage")) },
           { path: "verificar", lazy: page(() => import("@/pages/auth/VerifyEmailPage")) },
           { path: "restablecer", lazy: page(() => import("@/pages/auth/ResetPasswordPage")) },
+
+          {
+            element: <HelpLayout />,
+            children: [
+              {
+                path: "ayuda/como-funciona",
+                lazy: page(() => import("@/pages/help/HowItWorksPage")),
+              },
+              { path: "ayuda/seguridad", lazy: page(() => import("@/pages/help/SafetyPage")) },
+              { path: "ayuda/prohibidos", lazy: page(() => import("@/pages/help/ProhibitedPage")) },
+              { path: "terminos", lazy: page(() => import("@/pages/help/TermsPage")) },
+              { path: "privacidad", lazy: page(() => import("@/pages/help/PrivacyPage")) },
+            ],
+          },
 
           {
             element: <GuestOnly />,

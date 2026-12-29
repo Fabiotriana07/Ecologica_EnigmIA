@@ -159,12 +159,12 @@ function CategoryEditor({
           </Field>
         </div>
         {!d.id ? (
-          <Field label="Grupo" error={errors.parent_id}>
+          <Field label="Grupo" error={errors.parent_id} controlId="category-parent">
             <Select
               value={d.parent_id ? String(d.parent_id) : "none"}
               onValueChange={(v) => setD({ ...d, parent_id: v === "none" ? null : Number(v) })}
             >
-              <SelectTrigger className="h-11 w-full bg-card">
+              <SelectTrigger id="category-parent" className="h-11 w-full bg-card">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -179,9 +179,9 @@ function CategoryEditor({
           </Field>
         ) : null}
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Ícono" error={errors.icon}>
+          <Field label="Ícono" error={errors.icon} controlId="category-icon">
             <Select value={d.icon} onValueChange={(v) => setD({ ...d, icon: v })}>
-              <SelectTrigger className="h-11 w-full bg-card">
+              <SelectTrigger id="category-icon" className="h-11 w-full bg-card">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

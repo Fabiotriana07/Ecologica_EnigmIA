@@ -58,6 +58,7 @@ function FieldControl({
       <Select value={value ? String(value) : ""} onValueChange={(v) => onChange(v)}>
         <SelectTrigger
           className="h-11 w-full bg-card text-base"
+          aria-label={field.label}
           aria-invalid={invalid || undefined}
         >
           <SelectValue placeholder="Elige una opción" />

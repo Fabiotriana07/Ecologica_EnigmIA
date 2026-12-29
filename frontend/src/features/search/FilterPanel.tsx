@@ -293,6 +293,7 @@ export function FilterPanel({
         <CityCombobox
           value={city ?? null}
           placeholder="Todas las ciudades"
+          label="Ciudad"
           onChange={(c) => onChange({ city_id: c?.id, department_id: undefined })}
         />
         {filters.city_id ? (

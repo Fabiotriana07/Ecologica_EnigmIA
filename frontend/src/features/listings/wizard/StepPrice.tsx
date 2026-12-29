@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 import { ChoiceChips } from "@/components/common/Choice";
-import { Field, FormError } from "@/components/common/Field";
+import { Field, FormError, PrefixInput } from "@/components/common/Field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -85,20 +85,17 @@ export function StepPrice({
               error={err("price")}
               description="En pesos colombianos. Mira cuánto cuestan aparatos parecidos antes de decidir."
             >
-              <div className="relative max-w-xs">
-                <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-lg font-semibold text-muted-foreground">
-                  $
-                </span>
-                <Input
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={formatThousands(field.value)}
-                  onChange={(e) => field.onChange(parseDigits(e.target.value) ?? undefined)}
-                  onBlur={field.onBlur}
-                  placeholder="450.000"
-                  className="h-12 pl-8 text-lg font-semibold tabular"
-                />
-              </div>
+              <PrefixInput
+                prefix="$"
+                wrapperClassName="max-w-xs"
+                inputMode="numeric"
+                autoComplete="off"
+                value={formatThousands(field.value)}
+                onChange={(e) => field.onChange(parseDigits(e.target.value) ?? undefined)}
+                onBlur={field.onBlur}
+                placeholder="450.000"
+                className="h-12 text-lg font-semibold tabular"
+              />
             </Field>
           )}
         />
@@ -186,12 +183,17 @@ export function StepPrice({
               label="¿Ofreces garantía?"
               optional
               description="Una garantía corta da mucha tranquilidad."
+              controlId="warranty-days"
             >
               <Select
                 value={field.value ? String(field.value) : "none"}
                 onValueChange={(v) => field.onChange(v === "none" ? null : Number(v))}
               >
-                <SelectTrigger className="h-11 w-full max-w-xs bg-card text-base">
+                <SelectTrigger
+                  id="warranty-days"
+                  aria-describedby="warranty-days-description"
+                  className="h-11 w-full max-w-xs bg-card text-base"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

@@ -16,7 +16,7 @@ import {
   Truck,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 
@@ -245,21 +245,15 @@ export default function ListingDetailPage() {
               <Link to="/">Inicio</Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
-          {listing.breadcrumbs.map((b, i) => (
-            <span key={b.id} className="contents">
+          {listing.breadcrumbs.map((b) => (
+            <Fragment key={b.id}>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                {i === listing.breadcrumbs.length - 1 ? (
-                  <BreadcrumbLink asChild>
-                    <Link to={`/categoria/${b.slug}`}>{b.name}</Link>
-                  </BreadcrumbLink>
-                ) : (
-                  <BreadcrumbLink asChild>
-                    <Link to={`/categoria/${b.slug}`}>{b.name}</Link>
-                  </BreadcrumbLink>
-                )}
+                <BreadcrumbLink asChild>
+                  <Link to={`/categoria/${b.slug}`}>{b.name}</Link>
+                </BreadcrumbLink>
               </BreadcrumbItem>
-            </span>
+            </Fragment>
           ))}
           <BreadcrumbSeparator className="hidden md:list-item" />
           <BreadcrumbItem className="hidden min-w-0 md:inline-flex">
@@ -435,7 +429,7 @@ function MainInfo({ listing }: { listing: ListingDetail }) {
         <div className="mt-5 hidden md:block">
           <Actions listing={listing} />
         </div>
-        <div className="mt-4 flex items-center justify-between border-t pt-4 text-sm text-muted-foreground">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t pt-4 text-sm text-muted-foreground">
           <span className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1" title="Vistas">
               <Eye className="size-4" aria-hidden="true" /> {formatNumber(listing.views_count)}

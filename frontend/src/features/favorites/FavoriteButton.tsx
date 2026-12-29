@@ -1,5 +1,4 @@
 import { Heart } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 
@@ -23,7 +22,6 @@ export function FavoriteButton({
   const toggle = useToggleFavorite();
   const navigate = useNavigate();
   const location = useLocation();
-  const reduceMotion = useReducedMotion();
 
   function onClick(e: React.MouseEvent) {
     e.preventDefault();
@@ -46,12 +44,10 @@ export function FavoriteButton({
 
   const label = isFavorite ? "Quitar de favoritos" : "Guardar en favoritos";
   const icon = (
-    <motion.span
+    // La key remonta el ícono al cambiar, así la animación corre en cada «guardar».
+    <span
       key={isFavorite ? "on" : "off"}
-      initial={isFavorite && !reduceMotion ? { scale: 0.6 } : false}
-      animate={{ scale: 1 }}
-      transition={{ type: "spring", stiffness: 520, damping: 14 }}
-      className="flex"
+      className={cn("flex", isFavorite && "motion-safe:animate-heart-pop")}
     >
       <Heart
         className={cn(
@@ -64,7 +60,7 @@ export function FavoriteButton({
         )}
         aria-hidden="true"
       />
-    </motion.span>
+    </span>
   );
 
   if (variant === "inline") {

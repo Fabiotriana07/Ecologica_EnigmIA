@@ -1,4 +1,6 @@
 export const APP_NAME = "Ecológica";
+// TODO legal: reemplazar por el correo real de atención antes de producción.
+export const CONTACT_EMAIL = "contacto@ecologica.example";
 export const API_BASE = "/api/v1";
 
 export const CONDITION_LABELS = {

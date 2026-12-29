@@ -9,9 +9,11 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -b",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"e2e/**/*.ts\"",
     "test": "vitest run",
     "test:watch": "vitest",
+    "e2e": "playwright test",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"e2e/**/*.ts\"",
     "gen:api": "openapi-typescript http://127.0.0.1:8000/openapi.json -o src/types/api.d.ts"
   },
   "dependencies": {
@@ -28,7 +30,6 @@
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.96.0",
-    "motion": "^15.0.3",
     "radix-ui": "^1.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

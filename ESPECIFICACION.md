@@ -1534,13 +1534,13 @@ Aceptación: un reporte resuelto con "ocultar" saca la publicación de la búsqu
 
 ### Fase 8 — Pulido y cierre
 
-- [ ] Páginas de ayuda, términos y privacidad (12.3); favicon y `manifest.webmanifest`.
-- [ ] Pase de diseño completo: espaciados, jerarquía, estados vacíos y de error en todas las pantallas; pruebas con datos extremos (títulos de 80 caracteres sin espacios, precio de 100 millones, nombres largos, sin fotos, 0 y 10.000 resultados).
-- [ ] Accesibilidad: recorrido completo con teclado, axe sin violaciones serias, contraste verificado.
-- [ ] Rendimiento: rutas lazy, imágenes con `srcset`, revisión del bundle, `EXPLAIN QUERY PLAN` de las consultas principales.
-- [ ] Modo oscuro (opcional) con selector en el menú.
-- [ ] E2E de Playwright del recorrido completo y en móvil.
-- [ ] README final (instalación, credenciales demo, comandos, arquitectura en breve), `scripts/backup.py` y CI en verde.
+- [x] Páginas de ayuda, términos y privacidad (12.3); favicon y `manifest.webmanifest`.
+- [x] Pase de diseño completo: espaciados, jerarquía, estados vacíos y de error en todas las pantallas; pruebas con datos extremos (títulos de 80 caracteres sin espacios, precio de 100 millones, nombres largos, sin fotos, 0 y 10.000 resultados).
+- [x] Accesibilidad: recorrido completo con teclado, axe sin violaciones serias, contraste verificado.
+- [x] Rendimiento: rutas lazy, imágenes con `srcset`, revisión del bundle, `EXPLAIN QUERY PLAN` de las consultas principales.
+- [ ] Modo oscuro (opcional) con selector en el menú. *No se hizo en la v1; ver §19.*
+- [x] E2E de Playwright del recorrido completo y en móvil.
+- [x] README final (instalación, credenciales demo, comandos, arquitectura en breve), `scripts/backup.py` y CI en verde. *Los mismos comandos del CI pasan en local; el workflow aún no ha corrido en GitHub.*
 
 Aceptación: el recorrido E2E completo pasa en CI; la app se ve y se usa bien en 375, 768 y 1280 px; no hay errores en la consola del navegador.
 
@@ -1606,3 +1606,13 @@ Quien implementa agrega aquí cada decisión que no esté en este documento o qu
 | 28/12/2026 | Resolver un reporte con «ocultar» o «suspender» cierra todos los reportes abiertos sobre el mismo objetivo y notifica a cada persona que reportó. | Evita que la cola quede con reportes duplicados de algo ya atendido. |
 | 28/12/2026 | Los administradores ven el detalle de cualquier publicación (también ocultas y borradores). | Necesitan revisar lo que moderan; para el resto siguen siendo 404. |
 | 28/12/2026 | El editor de ficha técnica valida la forma de cada campo en el navegador antes de mostrar la vista previa; el servidor vuelve a validar al guardar. | Un JSON a medio escribir no debe romper la vista previa. |
+| 28/12/2026 | Endpoint `GET /api/v1/testing/outbox` que devuelve los correos enviados a una dirección. | Lo usa el E2E para tomar el enlace de verificación. Solo se monta con `ENV=test`, se niega a responder en otro entorno y no aparece en el OpenAPI. |
+| 28/12/2026 | El E2E levanta su propio backend (puerto 8001, `data/e2e.db` recreada con la semilla) y Vite en el 5174 con `API_PROXY_TARGET` y `--bypass-lock`. | No toca la base de desarrollo y puede correr con los servidores de desarrollo abiertos (Vite 8 bloquea por defecto un segundo servidor del mismo proyecto). |
+| 28/12/2026 | La actividad demo (conversaciones, ofertas, ventas, reseñas y reportes) se crea con los servicios reales y luego se corren las fechas hacia atrás. | Así los mensajes del sistema, las notificaciones y la reputación quedan coherentes y la demo no parece recién creada. |
+| 28/12/2026 | `Field` acepta `controlId` y hay un `PrefixInput` para campos con «$». | Al envolver el input en un div, `Field` le ponía el id al div y la etiqueta no nombraba al campo (precio, oferta, precio final y los `Select` de Radix). Lo encontró el E2E. |
+| 28/12/2026 | Se quitó la librería `motion`: el «pop» del corazón de favoritos es una animación CSS (`animate-heart-pop`). | Era la única animación con JS y sumaba ~35 kB gzip a la grilla de publicaciones (inicio y explorar). |
+| 28/12/2026 | `chunkSizeWarningLimit` en 650 kB. | El chunk de entrada es la base común (react-dom, react-router, TanStack Query, Radix: ~195 kB gzip); lo pesado (recharts, dnd-kit, zod) ya carga diferido. |
+| 28/12/2026 | La bandeja de mensajes precarga la publicación y sus fotos con `selectinload`. | Revisando el SQL con `EXPLAIN QUERY PLAN` apareció una consulta de fotos por conversación (N+1). |
+| 28/12/2026 | Modo oscuro no incluido en la v1. | Era opcional. Los tokens `.dark` y los colores de las gráficas ya están definidos, pero falta el selector y un pase visual de cada pantalla en oscuro. |
+| 28/12/2026 | Términos y privacidad son provisionales (`TODO legal`) y usan `CONTACT_EMAIL` de ejemplo en `src/lib/constants.ts`. | Los debe revisar un abogado y completar los datos del responsable del tratamiento antes de producción. |
+| 28/12/2026 | `scripts/backup.py` guarda en `backend/backups/AAAAMMDD-HHMMSS`, verifica `integrity_check` y conserva las últimas N copias. | Copia en caliente con la API de backup de SQLite; la carpeta está en `.gitignore`. |

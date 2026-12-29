@@ -14,6 +14,7 @@ from app.core.config import BASE_DIR, settings
 from app.core.database import utcnow
 from app.core.security import hash_password
 from app.models.user import User, UserRole
+from app.seed.activity import seed_activity
 from app.seed.catalog import load_categories, load_locations
 from app.seed.listings import seed_listings
 
@@ -122,4 +123,5 @@ def run(db: Session, many: int = 0) -> dict[str, int]:
     summary["categorías creadas"] = load_categories(db)
     summary.update(seed_users(db))
     summary.update(seed_listings(db, many=many))
+    summary.update(seed_activity(db))
     return summary

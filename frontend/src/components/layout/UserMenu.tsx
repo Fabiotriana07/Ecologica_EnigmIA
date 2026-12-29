@@ -34,11 +34,11 @@ export function UserMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        className="cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-        aria-label="Menú de tu cuenta"
-      >
-        <UserAvatar name={user.display_name} src={user.avatar_url} />
+      <DropdownMenuTrigger className="cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none">
+        <span className="sr-only">Menú de tu cuenta</span>
+        <span aria-hidden="true">
+          <UserAvatar name={user.display_name} src={user.avatar_url} />
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel className="font-normal">
