@@ -17,6 +17,7 @@ from sqlalchemy import (
     MetaData,
     Select,
     Table,
+    case,
     cast,
     func,
     literal,
@@ -33,7 +34,9 @@ from app.services.attributes import parse_schema
 from app.services.catalog import get_category_by_slug
 from app.services.pagination import clamp_page
 
-SortOption = Literal["relevance", "recent", "price_asc", "price_desc", "popular", "rating"]
+SortOption = Literal[
+    "relevance", "recent", "price_asc", "price_desc", "popular", "rating", "discount"
+]
 
 # Tabla virtual FTS5 (fuera de Base.metadata para que Alembic la ignore).
 _fts_metadata = MetaData()
@@ -96,6 +99,7 @@ class SearchParams:
     in_stock: bool | None = None
     with_warranty: bool | None = None
     featured: bool | None = None
+    on_sale: bool | None = None
     attrs: dict[str, str] = field(default_factory=dict)
     sort: SortOption = "recent"
     page: int = 1
@@ -218,6 +222,12 @@ def build_search(db: Session, p: SearchParams) -> tuple[Select[Any], CTE | None]
         stmt = stmt.where(Product.warranty_months > 0)
     if p.featured:
         stmt = stmt.where(Product.is_featured.is_(True))
+    if p.on_sale:
+        stmt = stmt.where(
+            Product.compare_at_price.is_not(None),
+            Product.price.is_not(None),
+            Product.compare_at_price > Product.price,
+        )
 
     stmt = _apply_attribute_filters(stmt, category, p.attrs)
     return stmt, hits
@@ -236,6 +246,16 @@ def _order(stmt: Select[Any], sort: SortOption, hits: CTE | None) -> Select[Any]
         return stmt.order_by(
             Product.sold_count.desc(), Product.favorites_count.desc(), Product.id.desc()
         )
+    if sort == "discount":
+        # Mayor porcentaje de descuento primero; los que no tienen descuento al final.
+        discount = case(
+            (
+                Product.compare_at_price > Product.price,
+                (Product.compare_at_price - Product.price) * 1.0 / Product.compare_at_price,
+            ),
+            else_=0.0,
+        )
+        return stmt.order_by(discount.desc(), Product.id.desc())
     if sort == "rating":
         return stmt.order_by(
             Product.rating_avg.desc(), Product.rating_count.desc(), Product.id.desc()

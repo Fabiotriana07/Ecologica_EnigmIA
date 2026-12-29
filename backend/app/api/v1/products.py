@@ -39,7 +39,10 @@ def search(
     in_stock: bool | None = None,
     with_warranty: bool | None = None,
     featured: bool | None = None,
-    sort: Literal["relevance", "recent", "price_asc", "price_desc", "popular", "rating"] = "recent",
+    on_sale: bool | None = Query(None, description="Solo productos con descuento"),
+    sort: Literal[
+        "relevance", "recent", "price_asc", "price_desc", "popular", "rating", "discount"
+    ] = "recent",
     page: int = Query(1, ge=1, le=500),
     page_size: int = Query(24, ge=1, le=48),
     viewer: User | None = Depends(get_optional_user),
@@ -57,6 +60,7 @@ def search(
         in_stock=in_stock,
         with_warranty=with_warranty,
         featured=featured,
+        on_sale=on_sale,
         attrs=attrs,
         sort=sort,
         page=page,

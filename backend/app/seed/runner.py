@@ -15,6 +15,7 @@ from app.core.database import utcnow
 from app.core.security import hash_password
 from app.models.user import User, UserRole
 from app.seed.activity import seed_activity
+from app.seed.banners import seed_banners
 from app.seed.catalog import load_categories, load_locations
 from app.seed.products import seed_products
 
@@ -124,4 +125,5 @@ def run(db: Session, many: int = 0) -> dict[str, int]:
     summary.update(seed_users(db))
     summary.update(seed_products(db, many=many))
     summary.update(seed_activity(db))
+    summary.update(seed_banners(db))
     return summary

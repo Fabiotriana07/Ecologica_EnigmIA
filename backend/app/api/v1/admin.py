@@ -30,6 +30,7 @@ from app.schemas.admin import (
     ShippingRateOut,
 )
 from app.schemas.chat import ConversationPage, ConversationSummary, MessageIn, MessageOut
+from app.schemas.marketing import AdminBanner, BannerIn, SubscriberOut
 from app.schemas.product import (
     AdminProduct,
     AdminProductPage,
@@ -42,6 +43,7 @@ from app.schemas.product import (
 from app.schemas.shop import OrderDetail
 from app.services import admin as admin_service
 from app.services import chat
+from app.services import marketing as marketing_service
 from app.services import orders as order_service
 from app.services import products as product_service
 from app.services import reviews as review_service
@@ -526,6 +528,109 @@ def restore_review(
 ) -> AdminReview:
     review = review_service.set_hidden(db, admin, review_id, False, client_ip(request))
     return admin_service.admin_review(review)
+
+
+# --- Banners y boletín ------------------------------------------------------------------------
+
+
+@router.get("/banners", response_model=list[AdminBanner], summary="Banners del inicio")
+def banners(_: User = Depends(require_admin), db: Session = Depends(get_db)) -> list[AdminBanner]:
+    return [marketing_service.admin_banner(b) for b in marketing_service.list_banners(db)]
+
+
+@router.post(
+    "/banners",
+    response_model=AdminBanner,
+    status_code=status.HTTP_201_CREATED,
+    summary="Crear banner",
+)
+def create_banner(
+    request: Request,
+    data: BannerIn,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> AdminBanner:
+    banner = marketing_service.create_banner(db, admin, data, client_ip(request))
+    return marketing_service.admin_banner(banner)
+
+
+@router.put("/banners/{banner_id}", response_model=AdminBanner, summary="Editar banner")
+def update_banner(
+    request: Request,
+    banner_id: int,
+    data: BannerIn,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> AdminBanner:
+    banner = marketing_service.update_banner(db, admin, banner_id, data, client_ip(request))
+    return marketing_service.admin_banner(banner)
+
+
+@router.post(
+    "/banners/{banner_id}/image", response_model=AdminBanner, summary="Subir imagen del banner"
+)
+@limiter.limit("30/minute", key_func=user_key)
+def upload_banner_image(
+    request: Request,
+    banner_id: int,
+    file: UploadFile = File(...),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> AdminBanner:
+    banner = marketing_service.set_banner_image(db, admin, banner_id, file.file, client_ip(request))
+    return marketing_service.admin_banner(banner)
+
+
+@router.delete(
+    "/banners/{banner_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Borrar banner"
+)
+def delete_banner(
+    request: Request,
+    banner_id: int,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> Response:
+    marketing_service.delete_banner(db, admin, banner_id, client_ip(request))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/newsletter", response_model=AdminPage[SubscriberOut], summary="Suscriptores del boletín"
+)
+def newsletter(
+    q: str | None = Query(None, max_length=100),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(30, ge=1, le=48),
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return marketing_service.list_subscribers(db, q, page, page_size)
+
+
+@router.get("/newsletter.csv", summary="Exportar suscriptores (CSV)")
+def newsletter_csv(_: User = Depends(require_admin), db: Session = Depends(get_db)) -> Response:
+    # BOM para que Excel abra bien las tildes.
+    body = "\ufeff" + marketing_service.subscribers_csv(db)
+    return Response(
+        content=body,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="boletin.csv"'},
+    )
+
+
+@router.delete(
+    "/newsletter/{subscriber_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Borrar un suscriptor",
+)
+def delete_subscriber(
+    request: Request,
+    subscriber_id: int,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> Response:
+    marketing_service.delete_subscriber(db, admin, subscriber_id, client_ip(request))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # --- Categorías -------------------------------------------------------------------------------

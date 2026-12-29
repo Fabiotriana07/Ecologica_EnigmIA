@@ -273,3 +273,53 @@ def render_photo(icon: str, seed: int, variant: int) -> bytes:
     out = BytesIO()
     img.save(out, format="JPEG", quality=88)
     return out.getvalue()
+
+
+# --- Banners de demostración (1920 × 640) -----------------------------------------------------
+
+BANNER_W, BANNER_H = 1920, 640
+
+BANNER_THEMES: dict[
+    str, tuple[tuple[int, int, int], tuple[int, int, int], list[tuple[str, int, int, float]]]
+] = {
+    # tema → (color izquierdo, color derecho, [(aparato, x, y, escala)])
+    "offers": (
+        (122, 36, 24),
+        (196, 82, 38),
+        [("washing-machine", 1230, 330, 0.6), ("tv", 1640, 300, 0.5)],
+    ),
+    "fridges": ((16, 58, 44), (38, 110, 82), [("refrigerator", 1480, 330, 0.52)]),
+    "payments": (
+        (20, 40, 84),
+        (44, 92, 150),
+        [("laptop", 1330, 330, 0.62), ("smartphone", 1730, 350, 0.42)],
+    ),
+}
+
+
+def render_banner(theme: str) -> bytes:
+    """Fondo en degradado con aparatos a la derecha; la izquierda queda libre para el texto."""
+    left, right, items = BANNER_THEMES[theme]
+    img = Image.new("RGB", (BANNER_W, BANNER_H), left)
+    draw = ImageDraw.Draw(img)
+    for x in range(BANNER_W):
+        t = x / BANNER_W
+        color = tuple(int(left[i] * (1 - t) + right[i] * t) for i in range(3))
+        draw.line([(x, 0), (x, BANNER_H)], fill=color)
+    # Halo suave detrás de los aparatos
+    glow = Image.new("L", (BANNER_W, BANNER_H), 0)
+    ImageDraw.Draw(glow).ellipse([1050, -260, 2050, 900], fill=55)
+    img.paste((255, 255, 255), mask=glow.filter(ImageFilter.GaussianBlur(140)))
+
+    draw = ImageDraw.Draw(img)
+    for icon, cx, cy, scale in items:
+        drawer = DRAWERS.get(icon, _microwave)
+        probe = ImageDraw.Draw(Image.new("RGB", (BANNER_W, BANNER_H)))
+        x0, _, x1, y1 = drawer(probe, cx, cy, scale)
+        shadow = Image.new("L", (BANNER_W, BANNER_H), 0)
+        ImageDraw.Draw(shadow).ellipse([x0 - 30, y1 - 20, x1 + 30, y1 + 30], fill=110)
+        img.paste((0, 0, 0), mask=shadow.filter(ImageFilter.GaussianBlur(18)))
+        drawer(draw, cx, cy, scale)
+    out = BytesIO()
+    img.save(out, format="JPEG", quality=88)
+    return out.getvalue()

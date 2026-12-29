@@ -17,6 +17,9 @@ ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "MPO"}  # MPO: JPEG de algunas cámara
 
 LISTING_SIZES: dict[str, tuple[int, int]] = {"sm": (400, 75), "md": (800, 80), "lg": (1600, 82)}
 AVATAR_SIZES: dict[str, tuple[int, int]] = {"sm": (96, 80), "lg": (256, 82)}
+# Banners: ancho máximo por variante (se conserva la proporción que subió la tienda).
+BANNER_SIZES: dict[str, tuple[int, int]] = {"md": (960, 80), "lg": (1920, 82)}
+BANNER_MIN_WIDTH = 960
 
 Image.MAX_IMAGE_PIXELS = MAX_PIXELS
 
@@ -110,6 +113,29 @@ def store_avatar(user_id: int, data: bytes) -> str:
         square = ImageOps.fit(img, (side, side), Image.Resampling.LANCZOS)
         storage.save(f"{key}_{size}.webp", _encode_webp(square, quality))
     return key
+
+
+def store_banner_image(banner_id: int, data: bytes) -> StoredImage:
+    img = open_image(data)
+    if img.width < BANNER_MIN_WIDTH or img.width < img.height:
+        raise UploadInvalid(
+            f"El banner debe ser horizontal y medir al menos {BANNER_MIN_WIDTH} px de ancho "
+            "(recomendado: 1920 × 640 px)."
+        )
+    key = f"banners/{banner_id}/{uuid.uuid4().hex}"
+    storage = get_storage()
+    largest: tuple[int, int] = img.size
+    for size, (max_width, quality) in BANNER_SIZES.items():
+        variant = img.copy()
+        if variant.width > max_width:
+            ratio = max_width / variant.width
+            variant = variant.resize(
+                (max_width, round(variant.height * ratio)), Image.Resampling.LANCZOS
+            )
+        storage.save(f"{key}_{size}.webp", _encode_webp(variant, quality))
+        if size == "lg":
+            largest = variant.size
+    return StoredImage(key=key, width=largest[0], height=largest[1])
 
 
 def delete_image(key: str | None) -> None:

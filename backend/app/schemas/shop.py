@@ -189,6 +189,8 @@ class OrderDetail(OrderSummary):
     cancelled_at: datetime | None
     can_pay: bool
     can_cancel: bool
+    needs_review: bool = False
+    """Solo en el panel: un pago o reembolso por revisar."""
 
 
 class OrderPage(Schema):

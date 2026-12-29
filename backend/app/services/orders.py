@@ -411,6 +411,7 @@ def detail(db: Session, order: Order, *, staff: bool = False) -> OrderDetail:
         cancelled_at=order.cancelled_at,
         can_pay=can_pay(order),
         can_cancel=order.status == ST.pending_payment,
+        needs_review=order.needs_review if staff else False,
     )
 
 
