@@ -1,375 +1,342 @@
-"""Actividad demo: conversaciones, ofertas, ventas con reseñas y reportes.
+"""Actividad demo de la tienda: tarifas, direcciones, pedidos en todos los estados, reseñas y chat.
 
-Usa los servicios reales para que los mensajes del sistema, las notificaciones y la reputación
-queden coherentes, y después corre las fechas hacia atrás para que la demo no parezca recién
-creada. Idempotente: si ya hay conversaciones, no hace nada.
+Usa los servicios reales (con los correos silenciados) para que todo quede coherente y luego
+corre las fechas hacia atrás. Idempotente: si ya hay pedidos, no hace nada.
 """
 
 import random
-from collections.abc import Iterable
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.database import utcnow
-from app.models.chat import Conversation, Message, Offer
-from app.models.listing import Listing, ListingStatus
-from app.models.moderation import Report, ReportReason, ReportTarget
+from app.models.catalog import City
+from app.models.chat import Conversation, ConversationStatus, Message
 from app.models.notification import Notification
-from app.models.sale import Review, Sale
-from app.models.user import User
-from app.schemas.admin import ReportIn
-from app.services import chat, offers, reports, sales
+from app.models.product import Product, ProductStatus
+from app.models.review import Review
+from app.models.shop import Order, OrderStatus, PaymentStatus, ShippingRate
+from app.models.user import User, UserRole
+from app.schemas.chat import ConversationStart
+from app.schemas.shop import AddressIn, CartLineIn, OrderCreate, ReviewIn
+from app.services import chat, orders, payments, reviews, shipping
 
-Rating = tuple[int, str] | None
-
-# (comprador relativo al vendedor, días atrás, % del precio, reseña del comprador, del vendedor)
-SALES: list[tuple[int, int, float, Rating, Rating]] = [
-    (
-        1,
-        18,
-        1.0,
-        (5, "Todo tal cual la publicación. Muy puntual en la entrega."),
-        (5, "Excelente comprador, pagó al recibir y sin vueltas."),
-    ),
-    (
-        2,
-        12,
-        0.9,
-        (5, "Me lo mostró funcionando y hasta me ayudó a subirlo al carro."),
-        (4, "Todo bien, solo llegó un poco tarde."),
-    ),
-    (
-        3,
-        9,
-        1.0,
-        (4, "Funciona bien. Tenía un rayón que no se veía en las fotos, pero el precio era justo."),
-        None,
-    ),
-    (
-        4,
-        6,
-        0.95,
-        (5, "Súper recomendado. Respondió rápido y fue muy honesto con la falla."),
-        (5, "Muy amable, cero problemas."),
-    ),
-    (
-        5,
-        4,
-        1.0,
-        (3, "El aparato funciona, pero tocó esperar dos días para la entrega."),
-        (4, "Buen comprador, se comunicó todo el tiempo."),
-    ),
-    (1, 2, 0.85, (5, "Perfecto estado. Gracias por la paciencia con mis preguntas."), None),
+# (ciudad, precio, días mínimos, días máximos)
+RATES = [
+    ("Bogotá", 12000, 1, 2),
+    ("Soacha", 15000, 1, 2),
+    ("Medellín", 18000, 2, 3),
+    ("Bello", 18000, 2, 3),
+    ("Cali", 20000, 2, 4),
+    ("Barranquilla", 25000, 3, 5),
+    ("Cartagena", 25000, 3, 5),
+    ("Bucaramanga", 20000, 2, 4),
+    ("Pereira", 18000, 2, 3),
+    ("Manizales", 18000, 2, 3),
+    ("Ibagué", 18000, 2, 3),
+    ("Villavicencio", 20000, 2, 3),
 ]
 
-SALE_CHAT = [
-    ("buyer", "Hola, ¿sigue disponible?"),
-    ("seller", "¡Hola! Sí, sigue disponible. ¿Quieres venir a verlo funcionando?"),
-    ("buyer", "Listo. ¿Te queda bien mañana en la tarde?"),
-    ("seller", "Sí, te espero. Te mando la ubicación por aquí."),
+# correo → (ciudad, dirección, barrio)
+ADDRESSES = {
+    "ana@demo.example.com": ("Medellín", "Cra. 43A # 12-30, apto 502", "El Poblado"),
+    "carlos@demo.example.com": ("Bogotá", "Cl. 85 # 15-20, torre 2 apto 301", "Chicó"),
+    "lucia@demo.example.com": ("Cali", "Av. 6N # 23-45", "Granada"),
+    "jorge@demo.example.com": ("Bucaramanga", "Cra. 27 # 36-10", "Cabecera"),
+    "valentina@demo.example.com": ("Barranquilla", "Cl. 79 # 50-12", "El Prado"),
+    "andres@demo.example.com": ("Pereira", "Av. Circunvalar # 8-40", "Pinares"),
+}
+
+REVIEW_TEXTS = {
+    5: "Llegó perfecto y funcionando tal cual la descripción. Muy buen empaque.",
+    4: "Muy bien, tenía un detalle estético mínimo que ya estaba en las fotos.",
+    3: "Funciona, pero la entrega tardó un día más de lo esperado.",
+}
+
+# (cliente, cantidad de productos, días atrás, estado final, calificaciones)
+ORDERS: list[tuple[str, int, int, str, list[int]]] = [
+    ("carlos@demo.example.com", 2, 26, "delivered", [5, 4]),
+    ("ana@demo.example.com", 1, 21, "delivered", [5]),
+    ("lucia@demo.example.com", 1, 17, "delivered", [4]),
+    ("jorge@demo.example.com", 2, 12, "delivered", [5, 3]),
+    ("valentina@demo.example.com", 1, 9, "delivered", []),
+    ("carlos@demo.example.com", 1, 5, "shipped", []),
+    ("andres@demo.example.com", 1, 3, "shipped", []),
+    ("ana@demo.example.com", 1, 2, "preparing", []),
+    ("lucia@demo.example.com", 2, 1, "paid", []),
+    ("jorge@demo.example.com", 1, 4, "cancelled", []),
+    ("carlos@demo.example.com", 1, 0, "pending_payment", []),
 ]
 
 
-def _price_at(listing: Listing, pct: float) -> int:
-    """Un porcentaje del precio, redondeado a miles."""
-    return max(1000, round((listing.price or 0) * pct / 1000) * 1000)
+@contextmanager
+def _quiet_emails() -> Iterator[None]:
+    original = orders.send_email
+    orders.send_email = lambda email: None
+    try:
+        yield
+    finally:
+        orders.send_email = original
 
 
-def _pick(
-    listings: list[Listing],
-    used: set[int],
-    *,
-    seller_id: int | None = None,
-    not_seller_id: int | None = None,
-    negotiable: bool = False,
-) -> Listing | None:
-    for listing in listings:
-        if listing.id in used or listing.price is None:
-            continue
-        if seller_id is not None and listing.seller_id != seller_id:
-            continue
-        if not_seller_id is not None and listing.seller_id == not_seller_id:
-            continue
-        if negotiable and not listing.is_negotiable:
-            continue
-        used.add(listing.id)
-        return listing
-    return None
-
-
-def _max_notification_id(db: Session) -> int:
-    return db.scalar(select(func.max(Notification.id))) or 0
-
-
-def _backdate(
-    db: Session,
-    conv: Conversation,
-    start: datetime,
-    notifications_after: int,
-    rng: random.Random,
-    *,
-    read: bool,
-    sale: Sale | None = None,
-) -> None:
-    """Reparte los mensajes del escenario desde `start` y ajusta todo lo que cuelga de ellos."""
-    when = start
-    messages: Iterable[Message] = db.scalars(
-        select(Message).where(Message.conversation_id == conv.id).order_by(Message.id)
-    )
-    shifted: dict[int, datetime] = {}
-    last_sent: dict[int, datetime] = {}
-    for message in messages:
-        message.created_at = when
-        shifted[message.id] = when
-        if message.sender_id is not None:
-            last_sent[message.sender_id] = when
-        if message.offer_id is not None:
-            offer = db.get(Offer, message.offer_id)
-            if offer is not None:
-                lifetime = offer.expires_at - offer.created_at
-                offer.created_at = when
-                offer.expires_at = when + lifetime
-        when += timedelta(minutes=rng.randint(4, 55))
-    last = max(shifted.values()) if shifted else start
-    conv.created_at = start
-    conv.last_message_at = last
-    for offer in db.scalars(select(Offer).where(Offer.conversation_id == conv.id)):
-        if offer.responded_at is not None:
-            offer.responded_at = min(last, offer.created_at + timedelta(hours=2))
-    if sale is not None:
-        sale.created_at = last
-        sale.listing.sold_at = last
-        for i, review in enumerate(db.scalars(select(Review).where(Review.sale_id == sale.id))):
-            review.created_at = last + timedelta(hours=6 + 14 * i)
-    for i, note in enumerate(
-        db.scalars(select(Notification).where(Notification.id > notifications_after))
-    ):
-        note.created_at = min(utcnow(), start + timedelta(minutes=10 * (i + 1)))
-        if read:
-            note.read_at = note.created_at + timedelta(hours=1)
-    if read:
-        conv.buyer_last_read_at = last + timedelta(minutes=1)
-        conv.seller_last_read_at = last + timedelta(minutes=1)
-    else:
-        # Cada parte leyó hasta su último mensaje; lo posterior queda sin leer.
-        conv.buyer_last_read_at = last_sent.get(conv.buyer_id)
-        conv.seller_last_read_at = last_sent.get(conv.seller_id)
-    db.commit()
-
-
-def _seed_sales(
-    db: Session, users: list[User], listings: list[Listing], used: set[int], rng: random.Random
-) -> int:
-    now = utcnow()
+def _seed_rates(db: Session) -> int:
     created = 0
-    # Una venta por persona demo, con sus publicaciones más antiguas: las destacadas siguen
-    # activas en el inicio.
-    oldest_first = list(reversed(listings))
-    for seller_index, (rel, days, pct, buyer_review, seller_review) in enumerate(SALES):
-        seller = users[seller_index % len(users)]
-        listing = _pick(oldest_first, used, seller_id=seller.id)
-        if listing is None:
+    for name, price, dmin, dmax in RATES:
+        city = db.scalar(select(City).where(City.name == name))
+        if city is None:
             continue
-        buyer = users[(seller_index + rel) % len(users)]
-        before = _max_notification_id(db)
-        conv = chat.start_conversation(db, buyer, listing.id, SALE_CHAT[0][1])
-        for who, body in SALE_CHAT[1:]:
-            chat.send_message(db, seller if who == "seller" else buyer, conv.id, body)
-        sale = sales.mark_sold(db, seller, listing.id, buyer.id, _price_at(listing, pct))
-        if buyer_review:
-            sales.create_review(db, buyer, sale.id, *buyer_review)
-        if seller_review:
-            sales.create_review(db, seller, sale.id, *seller_review)
-        _backdate(db, conv, now - timedelta(days=days), before, rng, read=True, sale=sale)
+        if db.scalar(select(ShippingRate.id).where(ShippingRate.city_id == city.id)):
+            continue
+        db.add(ShippingRate(city_id=city.id, price=price, days_min=dmin, days_max=dmax))
         created += 1
+    db.commit()
     return created
 
 
-def _seed_conversations(
-    db: Session, users: list[User], listings: list[Listing], used: set[int], rng: random.Random
-) -> tuple[int, Message | None, Listing | None]:
-    """Conversaciones en curso: ofertas pendientes, una rechazada y una sospechosa."""
-    now = utcnow()
-    ana, carlos, lucia, jorge, valentina, andres = users[:6]
-    created = 0
-
-    # 1) Carlos ofrece por algo de Ana (pendiente, sin leer para Ana).
-    listing = _pick(listings, used, seller_id=ana.id, negotiable=True) or _pick(
-        listings, used, not_seller_id=carlos.id, negotiable=True
-    )
-    if listing:
-        before = _max_notification_id(db)
-        conv = chat.start_conversation(
-            db, carlos, listing.id, "Hola, ¿todavía lo tienes? ¿Lo puedo ver este fin de semana?"
-        )
-        chat.send_message(db, listing.seller, conv.id, "Hola, sí. El sábado en la mañana puedo.")
-        offers.create_offer(
-            db, carlos, listing.id, _price_at(listing, 0.85), "Te lo recojo yo mismo."
-        )
-        _backdate(db, conv, now - timedelta(hours=5), before, rng, read=False)
-        created += 1
-
-    # 2) Lucía ofrece por algo de Jorge (pendiente).
-    listing = _pick(listings, used, seller_id=jorge.id, negotiable=True) or _pick(
-        listings, used, not_seller_id=lucia.id, negotiable=True
-    )
-    if listing:
-        before = _max_notification_id(db)
-        conv = chat.start_conversation(db, lucia, listing.id, "Buenas, ¿tiene alguna falla?")
-        chat.send_message(
-            db, listing.seller, conv.id, "Ninguna, funciona perfecto. Te puedo mandar un video."
-        )
-        offers.create_offer(db, lucia, listing.id, _price_at(listing, 0.75), None)
-        _backdate(db, conv, now - timedelta(hours=20), before, rng, read=False)
-        created += 1
-
-    # 3) Valentina ofrece por algo de Ana; Ana la rechaza.
-    listing = _pick(listings, used, seller_id=ana.id, negotiable=True) or _pick(
-        listings, used, not_seller_id=valentina.id, negotiable=True
-    )
-    if listing:
-        before = _max_notification_id(db)
-        conv = chat.start_conversation(
-            db, valentina, listing.id, "Hola, ¿cuál es el último precio?"
-        )
-        offer = offers.create_offer(db, valentina, listing.id, _price_at(listing, 0.6), None)
-        offers.reject_offer(db, listing.seller, offer.id)
-        chat.send_message(db, listing.seller, conv.id, "Gracias, pero por ahora no lo bajo tanto.")
-        _backdate(db, conv, now - timedelta(days=1, hours=3), before, rng, read=True)
-        created += 1
-
-    # 4) Lucía pregunta por algo de Andrés y él le pide pago por adelantado (se reporta).
-    suspicious: Message | None = None
-    listing = _pick(listings, used, seller_id=andres.id)
-    if listing:
-        before = _max_notification_id(db)
-        conv = chat.start_conversation(db, lucia, listing.id, "Hola, ¿me lo puedes mostrar?")
-        suspicious = chat.send_message(
+def _seed_addresses(db: Session, users: dict[str, User]) -> dict[str, int]:
+    ids: dict[str, int] = {}
+    for email, (city_name, line, hood) in ADDRESSES.items():
+        user = users[email]
+        city = db.scalar(select(City).where(City.name == city_name))
+        if city is None:
+            continue
+        address = shipping.create_address(
             db,
-            andres,
-            conv.id,
-            "Si me consignas hoy el 50 % por Nequi te lo separo y te lo envío. Sin anticipo no.",
-        )
-        _backdate(db, conv, now - timedelta(days=2), before, rng, read=False)
-        created += 1
-
-    # 5) Jorge pregunta algo simple a Carlos (respondido).
-    listing = _pick(listings, used, seller_id=carlos.id)
-    if listing:
-        before = _max_notification_id(db)
-        conv = chat.start_conversation(db, jorge, listing.id, "¿Hace envíos a otra ciudad?")
-        chat.send_message(
-            db, carlos, conv.id, "Sí, por transportadora. El envío lo paga quien compra."
-        )
-        _backdate(db, conv, now - timedelta(days=3), before, rng, read=True)
-        created += 1
-
-    other_listing = _pick(listings, used, seller_id=andres.id)
-    return created, suspicious, other_listing
-
-
-def _seed_reports(
-    db: Session,
-    users: list[User],
-    suspicious: Message | None,
-    reported_listing: Listing | None,
-) -> int:
-    _, _, lucia, jorge, valentina, andres = users[:6]
-    data: list[tuple[User, ReportIn]] = []
-    if suspicious is not None:
-        data.append(
-            (
-                lucia,
-                ReportIn(
-                    target_type=ReportTarget.message,
-                    target_id=suspicious.id,
-                    reason=ReportReason.fraud,
-                    details="Me pide consignar la mitad por adelantado antes de verlo.",
-                ),
-            )
-        )
-    if reported_listing is not None:
-        data.append(
-            (
-                jorge,
-                ReportIn(
-                    target_type=ReportTarget.listing,
-                    target_id=reported_listing.id,
-                    reason=ReportReason.wrong_info,
-                    details="La marca de la foto no coincide con la del título.",
-                ),
-            )
-        )
-    data.append(
-        (
-            valentina,
-            ReportIn(
-                target_type=ReportTarget.user,
-                target_id=andres.id,
-                reason=ReportReason.spam,
-                details="Me escribió varias veces ofreciendo cosas por fuera de la app.",
+            user,
+            AddressIn(
+                label="Casa",
+                recipient_name=user.full_name,
+                phone=f"300 555 {1000 + user.id}",
+                city_id=city.id,
+                address_line=line,
+                neighborhood=hood,
+                is_default=True,
             ),
         )
+        ids[email] = address.id
+    return ids
+
+
+def _shift(db: Session, order: Order, base: datetime, new_since: int) -> None:
+    """Reparte las fechas del pedido desde `base` siguiendo el orden de sus eventos."""
+    now = utcnow()
+    offsets = {
+        "created": timedelta(0),
+        "paid": timedelta(minutes=12),
+        "preparing": timedelta(hours=20),
+        "shipped": timedelta(days=1, hours=3),
+        "delivered": timedelta(days=3, hours=5),
+        "cancelled": timedelta(hours=1, minutes=5),
+    }
+    for event in order.events:
+        event.created_at = min(now, base + offsets.get(event.type, timedelta(minutes=30)))
+    order.created_at = base
+    for payment in order.payments:
+        payment.created_at = base + timedelta(minutes=2)
+    if order.paid_at:
+        order.paid_at = min(now, base + offsets["paid"])
+    if order.shipped_at:
+        order.shipped_at = min(now, base + offsets["shipped"])
+    if order.delivered_at:
+        order.delivered_at = min(now, base + offsets["delivered"])
+    if order.cancelled_at:
+        order.cancelled_at = min(now, base + offsets["cancelled"])
+    item_ids = [i.id for i in order.items]
+    for review in db.scalars(select(Review).where(Review.order_item_id.in_(item_ids))):
+        review.created_at = min(now, base + timedelta(days=4, hours=2))
+    old = base < now - timedelta(days=2)
+    for note in db.scalars(select(Notification).where(Notification.id > new_since)):
+        note.created_at = min(now, base + timedelta(hours=1))
+        if old:
+            note.read_at = note.created_at + timedelta(hours=2)
+
+
+def _create_one(
+    db: Session,
+    user: User,
+    address_id: int,
+    picks: list[Product],
+    final: str,
+    ratings: list[int],
+    admin: User,
+    rng: random.Random,
+) -> Order:
+    order, payment = orders.create_order(
+        db,
+        user,
+        OrderCreate(
+            items=[CartLineIn(product_id=p.id, quantity=1) for p in picks],
+            address_id=address_id,
+            customer_note="Llamar antes de llegar, por favor." if len(picks) > 1 else None,
+        ),
     )
+    code = order.code
+    if final == "cancelled":
+        orders.cancel(db, order, "No recibimos el pago a tiempo.", actor=None)
+        db.commit()
+        return order
+    if final == "pending_payment":
+        order.payment_expires_at = utcnow() + timedelta(hours=23)
+        db.commit()
+        return order
+    payments.apply_result(
+        db,
+        payment,
+        status=PaymentStatus.approved,
+        transaction_id=f"SEED-{rng.randint(100000, 999999)}",
+        method=rng.choice(["CARD", "PSE", "NEQUI"]),
+    )
+    if final in {"preparing", "shipped", "delivered"}:
+        orders.mark_preparing(db, admin, code, None)
+    if final in {"shipped", "delivered"}:
+        orders.mark_shipped(
+            db,
+            admin,
+            code,
+            carrier=rng.choice(["Servientrega", "Coordinadora", "Interrapidísimo"]),
+            tracking_number=str(rng.randint(10**9, 10**10 - 1)),
+            tracking_url=None,
+            ip=None,
+        )
+    if final == "delivered":
+        orders.mark_delivered(db, admin, code, None)
+        for item, rating in zip(order.items, ratings, strict=False):
+            review = ReviewIn(rating=rating, comment=REVIEW_TEXTS[rating])
+            reviews.create_review(db, user, code, item.id, review)
+    return order
+
+
+def _seed_orders(
+    db: Session, users: dict[str, User], addresses: dict[str, int], admin: User, rng: random.Random
+) -> int:
+    candidates = list(
+        db.scalars(
+            select(Product)
+            .where(
+                Product.status == ProductStatus.active,
+                Product.stock > 0,
+                Product.is_featured.is_(False),
+            )
+            .order_by(Product.id.desc())
+        )
+    )
+    used: set[int] = set()
+    now = utcnow()
     created = 0
-    for i, (reporter, payload) in enumerate(data):
-        report = reports.create_report(db, reporter, payload)
-        report.created_at = utcnow() - timedelta(hours=30 - 9 * i)
-        created += 1
-    db.commit()
+    with _quiet_emails():
+        for email, count, days, final, ratings in ORDERS:
+            picks = [p for p in candidates if p.id not in used][:count]
+            if len(picks) < count or email not in addresses:
+                continue
+            used.update(p.id for p in picks)
+            before = db.scalar(select(func.max(Notification.id))) or 0
+            order = _create_one(
+                db, users[email], addresses[email], picks, final, ratings, admin, rng
+            )
+            db.refresh(order)
+            if days:
+                _shift(db, order, now - timedelta(days=days, hours=rng.randint(1, 6)), before)
+            db.commit()
+            created += 1
     return created
 
 
-def _close_orphan_sales(db: Session) -> None:
-    """Las publicaciones demo marcadas como vendidas sin venta registrada (vendidas por fuera)."""
-    sold = db.scalars(
-        select(Listing).where(
-            Listing.status == ListingStatus.sold,
-            ~select(Sale.id).where(Sale.listing_id == Listing.id).exists(),
-        )
+def _seed_conversations(db: Session, users: dict[str, User], admin: User) -> int:
+    product = db.scalar(
+        select(Product).where(Product.status == ProductStatus.active, Product.is_featured)
     )
-    for listing in sold:
-        db.add(
-            Sale(
-                listing_id=listing.id,
-                seller_id=listing.seller_id,
-                buyer_id=None,
-                final_price=listing.price or 0,
-                created_at=listing.sold_at or utcnow(),
+    created = 0
+    # 1) Pregunta sobre un producto, ya respondida.
+    if product is not None:
+        conv = chat.start_conversation(
+            db,
+            users["valentina@demo.example.com"],
+            ConversationStart(
+                product_id=product.id, message="Hola, ¿este producto trae garantía y factura?"
+            ),
+        )
+        chat.staff_reply(
+            db,
+            admin,
+            conv.id,
+            "¡Hola, Valentina! Sí: tiene la garantía que aparece en la ficha y te enviamos factura "
+            "electrónica con el pedido.",
+        )
+        created += 1
+    # 2) Pregunta sobre un pedido enviado, sin responder (aparece como no leída en el panel).
+    shipped = db.scalar(select(Order).where(Order.status == OrderStatus.shipped).order_by(Order.id))
+    if shipped is not None:
+        chat.start_conversation(
+            db,
+            shipped.user,
+            ConversationStart(
+                order_code=shipped.code,
+                message="Buenas, ¿me pueden confirmar en qué franja horaria llega el pedido?",
+            ),
+        )
+        created += 1
+    # 3) Consulta general, cerrada.
+    conv = chat.start_conversation(
+        db,
+        users["andres@demo.example.com"],
+        ConversationStart(message="¿Hacen envíos a municipios cercanos a Pereira?"),
+    )
+    chat.staff_reply(
+        db,
+        admin,
+        conv.id,
+        "Hola, Andrés. Por ahora llegamos a Pereira y otras ciudades principales; "
+        "pronto sumaremos más municipios.",
+    )
+    chat.set_status(db, admin, conv.id, ConversationStatus.closed, None)
+    created += 1
+
+    # Fechas: los mensajes quedan distribuidos en los últimos días.
+    now = utcnow()
+    conversations = list(db.scalars(select(Conversation).order_by(Conversation.id)))
+    for index, conversation in enumerate(conversations):
+        base = now - timedelta(days=3 - index, hours=2)
+        messages = list(
+            db.scalars(
+                select(Message)
+                .where(Message.conversation_id == conversation.id)
+                .order_by(Message.id)
             )
         )
-        listing.seller.sales_count += 1
+        for position, message in enumerate(messages):
+            message.created_at = min(now, base + timedelta(minutes=35 * position))
+        conversation.created_at = base
+        conversation.last_message_at = messages[-1].created_at if messages else base
+        if conversation.last_message_from_staff:
+            conversation.staff_last_read_at = conversation.last_message_at
+        else:
+            conversation.customer_last_read_at = conversation.last_message_at
+            conversation.staff_last_read_at = None
     db.commit()
+    return created
 
 
 def seed_activity(db: Session) -> dict[str, int]:
-    if db.scalar(select(func.count()).select_from(Conversation)):
-        return {"conversaciones creadas": 0}
-    users = list(
-        db.scalars(select(User).where(User.email.like("%@demo.example.com")).order_by(User.id))
-    )
-    if len(users) < 6:
-        return {"conversaciones creadas": 0}
-    listings = list(
-        db.scalars(
-            select(Listing)
-            .where(
-                Listing.status == ListingStatus.active, Listing.seller_id.in_([u.id for u in users])
-            )
-            .order_by(Listing.id)
-        )
-    )
+    rates = _seed_rates(db)
+    if db.scalar(select(func.count()).select_from(Order)):
+        return {"tarifas de envío": rates, "pedidos creados": 0}
+    users = {
+        u.email: u for u in db.scalars(select(User).where(User.email.like("%@demo.example.com")))
+    }
+    admin = db.scalar(select(User).where(User.role == UserRole.admin).order_by(User.id))
+    if len(users) < 6 or admin is None:
+        return {"tarifas de envío": rates, "pedidos creados": 0}
     rng = random.Random(7)
-    used: set[int] = set()
-    _close_orphan_sales(db)
-    sold = _seed_sales(db, users, listings, used, rng)
-    talks, suspicious, reported_listing = _seed_conversations(db, users, listings, used, rng)
-    opened = _seed_reports(db, users, suspicious, reported_listing)
+    addresses = _seed_addresses(db, users)
+    created = _seed_orders(db, users, addresses, admin, rng)
+    talks = _seed_conversations(db, users, admin)
     return {
-        "ventas con reseñas": sold,
-        "conversaciones creadas": sold + talks,
-        "reportes abiertos": opened,
-        "reportes totales": db.scalar(select(func.count()).select_from(Report)) or 0,
+        "tarifas de envío": rates,
+        "direcciones": len(addresses),
+        "pedidos creados": created,
+        "reseñas": db.scalar(select(func.count()).select_from(Review)) or 0,
+        "conversaciones": talks,
     }

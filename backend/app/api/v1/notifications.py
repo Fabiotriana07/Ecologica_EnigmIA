@@ -46,6 +46,8 @@ def read_one(
 @router.get("/me/counters", response_model=Counters, summary="Contadores para el header")
 def counters(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Counters:
     return Counters(
-        unread_messages=chat.unread_conversations(db, user),
+        unread_messages=chat.unread_for_staff(db)
+        if user.is_admin
+        else chat.unread_for_customer(db, user),
         unread_notifications=notifications.unread_count(db, user),
     )

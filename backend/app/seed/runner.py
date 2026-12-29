@@ -16,7 +16,7 @@ from app.core.security import hash_password
 from app.models.user import User, UserRole
 from app.seed.activity import seed_activity
 from app.seed.catalog import load_categories, load_locations
-from app.seed.listings import seed_listings
+from app.seed.products import seed_products
 
 DEMO_PASSWORD = "Demo1234!"
 
@@ -39,7 +39,7 @@ def _drop_all_tables(path: Path) -> None:
             row[0]
             for row in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' "
-                "AND name NOT LIKE 'listings_fts_%'"
+                "AND name NOT LIKE '%_fts_%'"
             )
         ]
         for table in tables:
@@ -122,6 +122,6 @@ def run(db: Session, many: int = 0) -> dict[str, int]:
     summary["ciudades creadas"] = load_locations(db)
     summary["categorías creadas"] = load_categories(db)
     summary.update(seed_users(db))
-    summary.update(seed_listings(db, many=many))
+    summary.update(seed_products(db, many=many))
     summary.update(seed_activity(db))
     return summary

@@ -55,3 +55,51 @@ def reset_password_email(to: str, name: str, token: str) -> OutgoingEmail:
         "El enlace vence en 1 hora. Si no fuiste tú, ignora este mensaje; tu contraseña no cambia.",
     )
     return OutgoingEmail(to=to, subject="Restablece tu contraseña", text=text, html=html)
+
+
+ORDER_EMAILS = {
+    "paid": (
+        "Recibimos tu pago",
+        "Tu pedido {code} está confirmado. Te avisamos cuando salga hacia {city}.",
+        "Ver mi pedido",
+    ),
+    "shipped": (
+        "Tu pedido va en camino",
+        "Despachamos tu pedido {code}.{tracking} Revisa el estado cuando quieras.",
+        "Rastrear mi pedido",
+    ),
+    "delivered": (
+        "Tu pedido fue entregado",
+        "Marcamos tu pedido {code} como entregado. ¿Cómo te fue? Califica tus productos.",
+        "Calificar mi compra",
+    ),
+    "cancelled": (
+        "Cancelamos tu pedido",
+        "Tu pedido {code} fue cancelado. Motivo: {reason}",
+        "Ver detalles",
+    ),
+}
+
+
+def order_email(
+    to: str,
+    name: str,
+    kind: str,
+    code: str,
+    *,
+    city: str = "",
+    tracking: str = "",
+    reason: str = "",
+) -> OutgoingEmail:
+    subject, template, cta = ORDER_EMAILS[kind]
+    message = template.format(code=code, city=city, tracking=tracking, reason=reason)
+    url = _link(f"/cuenta/pedidos/{code}")
+    text = f"Hola, {name}:\n\n{message}\n\n{cta}: {url}\n\n{settings.app_name}"
+    html = _html(
+        subject,
+        f"Hola, {escape(name)}. {escape(message)}",
+        cta,
+        url,
+        f"Pedido {escape(code)} · {escape(settings.app_name)}",
+    )
+    return OutgoingEmail(to=to, subject=f"{subject} · {code}", text=text, html=html)

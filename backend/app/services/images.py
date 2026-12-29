@@ -88,9 +88,9 @@ def _encode_webp(img: Image.Image, quality: int) -> bytes:
     return out.getvalue()
 
 
-def store_listing_image(listing_id: int, data: bytes) -> StoredImage:
+def store_product_image(product_id: int, data: bytes) -> StoredImage:
     img = open_image(data)
-    key = f"listings/{listing_id}/{uuid.uuid4().hex}"
+    key = f"products/{product_id}/{uuid.uuid4().hex}"
     storage = get_storage()
     largest: tuple[int, int] = img.size
     for size, (max_side, quality) in LISTING_SIZES.items():

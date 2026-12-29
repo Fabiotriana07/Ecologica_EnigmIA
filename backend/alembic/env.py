@@ -23,7 +23,8 @@ def include_object(
     obj: Any, name: str | None, type_: str, reflected: bool, compare_to: Any
 ) -> bool:
     # La tabla FTS5 y sus tablas internas se manejan con SQL manual.
-    return not (type_ == "table" and name is not None and name.startswith("listings_fts"))
+    fts_suffixes = ("_fts", "_fts_data", "_fts_idx", "_fts_docsize", "_fts_config")
+    return not (type_ == "table" and name is not None and name.endswith(fts_suffixes))
 
 
 def run_migrations_offline() -> None:

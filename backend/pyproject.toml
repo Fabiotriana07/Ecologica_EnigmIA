@@ -46,7 +46,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "app/email/templates.py" = ["E501"]
-"app/seed/listings.py" = ["E501"]
+"app/seed/products.py" = ["E501"]
 "app/seed/images.py" = ["E501"]
 "tests/*" = ["E501"]
 

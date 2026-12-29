@@ -1,50 +1,48 @@
-"""Panel de administración: métricas, moderación, usuarios, categorías y auditoría.
+"""Panel de la tienda: métricas, pedidos, clientes, reseñas, categorías y auditoría.
 
 Cada acción que modifica algo deja registro en audit_logs dentro de la misma transacción.
 """
 
 import math
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.config import settings
 from app.core.database import utcnow
 from app.core.errors import Conflict, NotFound
 from app.core.errors import ValidationFailed as VF
 from app.models.catalog import Category
-from app.models.chat import Message, MessageKind
-from app.models.listing import Listing, ListingStatus
-from app.models.moderation import AuditLog, Report, ReportStatus, ReportTarget
-from app.models.sale import Review, Sale
+from app.models.moderation import AuditLog
+from app.models.product import Product, ProductStatus
+from app.models.review import Review
+from app.models.shop import Order, OrderItem, OrderStatus
 from app.models.user import User, UserRole, UserStatus
 from app.schemas.admin import (
     AdminCategory,
-    AdminListing,
-    AdminReport,
+    AdminCustomer,
+    AdminOrderRow,
     AdminReview,
     AdminStats,
-    AdminUser,
     AuditOut,
-    CategoryCount,
     CategoryIn,
+    CategoryUnits,
     CategoryUpdate,
-    DayCount,
-    ResolveIn,
-    TargetSummary,
+    DayAmount,
+    LowStockItem,
 )
-from app.services import audit, listing_hooks, notifications
+from app.services import audit, chat
 from app.services.attributes import AttributeSchema
 from app.services.auth import revoke_all_sessions
-from app.services.listings import check_transition, cover_out
+from app.services.orders import count_by_status, summary
 from app.services.pagination import paginate
-from app.services.public_listings import clear_impact_cache
-from app.services.reports import target_owner_id
-from app.services.sales import recalc_reputation, reused_totals
+from app.services.storefront import clear_impact_cache
 
-S = ListingStatus
+PAID_STATES = [OrderStatus.paid, OrderStatus.preparing, OrderStatus.shipped, OrderStatus.delivered]
 
 
 def _page(items: list[Any], total: int, page: int, page_size: int) -> dict[str, Any]:
@@ -60,351 +58,187 @@ def _page(items: list[Any], total: int, page: int, page_size: int) -> dict[str, 
 # --- Métricas -------------------------------------------------------------------------------
 
 
-def stats(db: Session) -> AdminStats:
-    now = utcnow()
-    count = lambda stmt: db.scalar(stmt) or 0  # noqa: E731
-    users_total = count(
-        select(func.count()).select_from(User).where(User.status != UserStatus.deleted)
-    )
-    users_new = count(
-        select(func.count()).select_from(User).where(User.created_at >= now - timedelta(days=7))
-    )
-    active = count(select(func.count()).select_from(Listing).where(Listing.status == S.active))
-    sales_30 = count(
-        select(func.count()).select_from(Sale).where(Sale.created_at >= now - timedelta(days=30))
-    )
-    reports_open = count(
-        select(func.count()).select_from(Report).where(Report.status == ReportStatus.open)
-    )
-    _, kg = reused_totals(db)
-
-    start = (now - timedelta(days=29)).date()
-    rows = db.execute(
-        select(func.date(Listing.published_at), func.count())
-        .where(Listing.published_at >= now - timedelta(days=30))
-        .group_by(func.date(Listing.published_at))
-    )
-    per_day = {str(d): n for d, n in rows}
-    days = [start + timedelta(days=i) for i in range(30)]
-
-    parent = Category.__table__.alias("parent")
-    by_cat = db.execute(
-        select(func.coalesce(parent.c.name, Category.name), func.count(Listing.id))
-        .select_from(Listing)
-        .join(Category, Category.id == Listing.category_id)
-        .outerjoin(parent, parent.c.id == Category.parent_id)
-        .where(Listing.status == S.active)
-        .group_by(func.coalesce(parent.c.name, Category.name))
-        .order_by(func.count(Listing.id).desc())
-    )
-    return AdminStats(
-        users_total=users_total,
-        users_new_7d=users_new,
-        listings_active=active,
-        sales_30d=sales_30,
-        reports_open=reports_open,
-        kg_reused=round(kg, 1),
-        listings_per_day=[DayCount(day=d, count=per_day.get(d.isoformat(), 0)) for d in days],
-        active_by_category=[CategoryCount(category=c, count=n) for c, n in by_cat],
-    )
+def _local_midnight_utc(days_ago: int = 0) -> datetime:
+    tz = ZoneInfo(settings.timezone)
+    local = datetime.now(tz).replace(hour=0, minute=0, second=0, microsecond=0)
+    return (local - timedelta(days=days_ago)).astimezone(ZoneInfo("UTC"))
 
 
-# --- Reportes -------------------------------------------------------------------------------
-
-
-def _target_summary(db: Session, report: Report) -> TargetSummary:
-    t, tid = report.target_type, report.target_id
-    if t == ReportTarget.listing:
-        listing = db.get(Listing, tid)
-        if listing:
-            return TargetSummary(
-                label=listing.title or "Publicación",
-                link=f"/p/{listing.id}/{listing.slug}",
-                owner_id=listing.seller_id,
-                owner_name=listing.seller.display_name,
-                status=listing.status.value,
-                excerpt=(listing.description or "")[:200] or None,
-            )
-    elif t == ReportTarget.user:
-        user = db.get(User, tid)
-        if user:
-            return TargetSummary(
-                label=user.display_name,
-                link=f"/u/{user.id}",
-                owner_id=user.id,
-                owner_name=user.display_name,
-                status=user.status.value,
-                excerpt=user.bio,
-            )
-    elif t == ReportTarget.message:
-        message = db.get(Message, tid)
-        if message:
-            sender = db.get(User, message.sender_id) if message.sender_id else None
-            return TargetSummary(
-                label="Mensaje",
-                link=None,
-                owner_id=message.sender_id,
-                owner_name=sender.display_name if sender else None,
-                status=None,
-                excerpt=message.body[:300],
-            )
-    else:
-        review = db.get(Review, tid)
-        if review:
-            return TargetSummary(
-                label=f"Reseña de {review.rating} estrellas",
-                link=f"/u/{review.reviewee_id}",
-                owner_id=review.reviewer_id,
-                owner_name=review.reviewer.display_name,
-                status="hidden" if review.is_hidden else "visible",
-                excerpt=review.comment,
-            )
-    return TargetSummary(
-        label="Contenido eliminado",
-        link=None,
-        owner_id=None,
-        owner_name=None,
-        status=None,
-        excerpt=None,
-    )
-
-
-def _report_out(db: Session, report: Report) -> AdminReport:
-    open_on_target = (
-        db.scalar(
-            select(func.count())
-            .select_from(Report)
-            .where(
-                Report.target_type == report.target_type,
-                Report.target_id == report.target_id,
-                Report.status == ReportStatus.open,
-            )
+def _revenue_since(db: Session, since: datetime) -> tuple[int, int]:
+    total, count = db.execute(
+        select(func.coalesce(func.sum(Order.total), 0), func.count(Order.id)).where(
+            Order.status.in_(PAID_STATES), Order.paid_at >= since
         )
-        or 0
+    ).one()
+    return int(total), int(count)
+
+
+def stats(db: Session) -> AdminStats:
+    revenue_today, _ = _revenue_since(db, _local_midnight_utc())
+    revenue_7d, _ = _revenue_since(db, _local_midnight_utc(6))
+    revenue_30d, orders_30d = _revenue_since(db, _local_midnight_utc(29))
+    counts = count_by_status(db)
+
+    tz = ZoneInfo(settings.timezone)
+    start = _local_midnight_utc(29)
+    by_day: dict[Any, list[int]] = {}
+    for paid_at, total in db.execute(
+        select(Order.paid_at, Order.total).where(
+            Order.status.in_(PAID_STATES), Order.paid_at >= start
+        )
+    ):
+        if paid_at is None:
+            continue
+        day = paid_at.astimezone(tz).date()
+        bucket = by_day.setdefault(day, [0, 0])
+        bucket[0] += 1
+        bucket[1] += total
+    today = datetime.now(tz).date()
+    per_day = [
+        DayAmount(day=d, orders=by_day.get(d, [0, 0])[0], revenue=by_day.get(d, [0, 0])[1])
+        for d in (today - timedelta(days=offset) for offset in range(29, -1, -1))
+    ]
+
+    group = Category.__table__.alias("grp")
+    units = db.execute(
+        select(func.coalesce(group.c.name, Category.name), func.sum(OrderItem.quantity))
+        .join(Order, Order.id == OrderItem.order_id)
+        .join(Product, Product.id == OrderItem.product_id)
+        .join(Category, Category.id == Product.category_id)
+        .outerjoin(group, group.c.id == Category.parent_id)
+        .where(Order.status.in_(PAID_STATES), Order.paid_at >= start)
+        .group_by(func.coalesce(group.c.name, Category.name))
+        .order_by(func.sum(OrderItem.quantity).desc())
+        .limit(8)
     )
-    return AdminReport(
-        id=report.id,
-        target_type=report.target_type,
-        target_id=report.target_id,
-        reason=report.reason,
-        details=report.details,
-        status=report.status,
-        reporter_id=report.reporter_id,
-        reporter_name=report.reporter.display_name,
-        resolution_note=report.resolution_note,
-        created_at=report.created_at,
-        resolved_at=report.resolved_at,
-        target=_target_summary(db, report),
-        open_reports_on_target=open_on_target,
+    low = db.scalars(
+        select(Product)
+        .where(
+            Product.status == ProductStatus.active, Product.stock <= settings.low_stock_threshold
+        )
+        .order_by(Product.stock, Product.title)
+        .limit(8)
+    )
+    week_ago = utcnow() - timedelta(days=7)
+    return AdminStats(
+        revenue_today=revenue_today,
+        revenue_7d=revenue_7d,
+        revenue_30d=revenue_30d,
+        orders_30d=orders_30d,
+        average_ticket_30d=round(revenue_30d / orders_30d) if orders_30d else 0,
+        to_prepare=counts.get("paid", 0),
+        to_ship=counts.get("preparing", 0),
+        pending_payment=counts.get("pending_payment", 0),
+        needs_review=db.scalar(select(func.count()).select_from(Order).where(Order.needs_review))
+        or 0,
+        unread_messages=chat.unread_for_staff(db),
+        customers_total=db.scalar(
+            select(func.count()).select_from(User).where(User.role == UserRole.user)
+        )
+        or 0,
+        customers_new_7d=db.scalar(
+            select(func.count())
+            .select_from(User)
+            .where(User.role == UserRole.user, User.created_at >= week_ago)
+        )
+        or 0,
+        products_active=db.scalar(
+            select(func.count()).select_from(Product).where(Product.status == ProductStatus.active)
+        )
+        or 0,
+        out_of_stock=db.scalar(
+            select(func.count())
+            .select_from(Product)
+            .where(Product.status == ProductStatus.active, Product.stock == 0)
+        )
+        or 0,
+        low_stock=[LowStockItem(id=p.id, title=p.title, stock=p.stock) for p in low],
+        revenue_per_day=per_day,
+        units_by_category=[CategoryUnits(category=name, units=int(n)) for name, n in units],
+        status_counts=counts,
     )
 
 
-def list_reports(
+# --- Pedidos --------------------------------------------------------------------------------
+
+
+def order_row(order: Order) -> AdminOrderRow:
+    return AdminOrderRow(
+        **summary(order).model_dump(),
+        customer_name=order.recipient_name,
+        customer_email=order.user.email,
+        city_name=order.city_name,
+        needs_review=order.needs_review,
+    )
+
+
+def list_orders(
     db: Session,
-    status: ReportStatus | None,
-    target_type: ReportTarget | None,
+    *,
+    status: OrderStatus | None,
+    needs_review: bool,
+    q: str | None,
     page: int,
     page_size: int,
 ) -> dict[str, Any]:
-    stmt = select(Report).order_by(Report.created_at.desc(), Report.id.desc())
-    if status:
-        stmt = stmt.where(Report.status == status)
-    if target_type:
-        stmt = stmt.where(Report.target_type == target_type)
-    items, total, page, page_size, _ = paginate(db, stmt, page, page_size)
-    return _page([_report_out(db, r) for r in items], total, page, page_size)
-
-
-def resolve_report(
-    db: Session, admin: User, report_id: int, data: ResolveIn, ip: str | None
-) -> AdminReport:
-    report = db.get(Report, report_id)
-    if report is None:
-        raise NotFound("No encontramos ese reporte.")
-    if report.status != ReportStatus.open:
-        raise Conflict("Este reporte ya fue atendido.")
-
-    reason = data.resolution_note or "Infringe las normas de la comunidad."
-    if data.action == "hide_target":
-        _hide_target(db, admin, report, reason, ip)
-    elif data.action == "suspend_user":
-        owner_id = target_owner_id(db, report.target_type, report.target_id)
-        owner = db.get(User, owner_id) if owner_id else None
-        if owner is None:
-            raise Conflict("No hay un usuario al cual suspender.")
-        _suspend(db, admin, owner, reason, ip)
-
-    now = utcnow()
-    # Se cierran también los demás reportes abiertos sobre el mismo contenido.
-    same = db.scalars(
-        select(Report).where(
-            Report.target_type == report.target_type,
-            Report.target_id == report.target_id,
-            Report.status == ReportStatus.open,
-        )
-    )
-    for r in same:
-        r.status = ReportStatus(data.status)
-        r.resolution_note = data.resolution_note
-        r.resolved_by_id = admin.id
-        r.resolved_at = now
-        notifications.notify(
-            db,
-            r.reporter_id,
-            "report_resolved",
-            "Revisamos tu reporte",
-            "Gracias por ayudar a cuidar la comunidad. Ya tomamos una decisión sobre lo que "
-            "reportaste."
-            if data.status == "resolved"
-            else "Gracias por avisarnos. Revisamos el contenido y no encontramos una infracción.",
-            None,
-            report_id=r.id,
-        )
-    audit.record(
-        db,
-        admin,
-        "report.resolve",
-        "report",
-        report.id,
-        ip,
-        status=data.status,
-        action=data.action,
-        note=data.resolution_note,
-    )
-    db.commit()
-    db.refresh(report)
-    return _report_out(db, report)
-
-
-def _hide_target(db: Session, admin: User, report: Report, reason: str, ip: str | None) -> None:
-    if report.target_type == ReportTarget.listing:
-        hide_listing(db, admin, report.target_id, reason, ip, commit=False)
-    elif report.target_type == ReportTarget.review:
-        set_review_hidden(db, admin, report.target_id, True, ip, commit=False)
-    elif report.target_type == ReportTarget.message:
-        message = db.get(Message, report.target_id)
-        if message:
-            audit.record(
-                db, admin, "message.hide", "message", message.id, ip, original=message.body[:500]
-            )
-            message.body = "Mensaje ocultado por moderación."
-            message.kind = MessageKind.system
-    else:
-        raise Conflict("Para un usuario, usa la acción de suspender.")
-
-
-# --- Publicaciones --------------------------------------------------------------------------
-
-
-def admin_listing(listing: Listing) -> AdminListing:
-    return AdminListing(
-        id=listing.id,
-        slug=listing.slug,
-        title=listing.title,
-        price=listing.price,
-        status=listing.status,
-        cover=cover_out(listing),
-        seller_id=listing.seller_id,
-        seller_name=listing.seller.display_name,
-        category=listing.category.name,
-        hidden_reason=listing.hidden_reason,
-        created_at=listing.created_at,
-        published_at=listing.published_at,
-    )
-
-
-def list_listings(
-    db: Session, status: ListingStatus | None, q: str | None, page: int, page_size: int
-) -> dict[str, Any]:
-    stmt = (
-        select(Listing)
-        .options(selectinload(Listing.images), selectinload(Listing.seller))
-        .order_by(Listing.created_at.desc(), Listing.id.desc())
-    )
-    if status:
-        stmt = stmt.where(Listing.status == status)
+    stmt = select(Order).join(User, User.id == Order.user_id).options(selectinload(Order.items))
+    if status is not None:
+        stmt = stmt.where(Order.status == status)
+    if needs_review:
+        stmt = stmt.where(Order.needs_review.is_(True))
     if q:
-        like = f"%{q.strip()}%"
-        stmt = stmt.where(or_(Listing.title.ilike(like), Listing.brand.ilike(like)))
-    items, total, page, page_size, _ = paginate(db, stmt, page, page_size)
-    return _page([admin_listing(li) for li in items], total, page, page_size)
-
-
-def hide_listing(
-    db: Session,
-    admin: User,
-    listing_id: int,
-    reason: str,
-    ip: str | None,
-    *,
-    commit: bool = True,
-) -> Listing:
-    listing = db.get(Listing, listing_id)
-    if listing is None:
-        raise NotFound("No encontramos esa publicación.")
-    check_transition(listing, "hide")
-    listing.status_before_hidden = listing.status
-    listing.status = S.hidden
-    listing.hidden_reason = reason
-    listing_hooks.on_listing_unavailable(db, listing)
-    notifications.notify(
-        db,
-        listing.seller_id,
-        "listing_hidden",
-        "Ocultamos una de tus publicaciones",
-        f"«{listing.title}»: {reason}",
-        "/mis-publicaciones?estado=hidden",
-        listing_id=listing.id,
-    )
-    audit.record(db, admin, "listing.hide", "listing", listing.id, ip, reason=reason)
-    if commit:
-        db.commit()
-        db.refresh(listing)
-    return listing
-
-
-def restore_listing(db: Session, admin: User, listing_id: int, ip: str | None) -> Listing:
-    listing = db.get(Listing, listing_id)
-    if listing is None:
-        raise NotFound("No encontramos esa publicación.")
-    check_transition(listing, "restore")
-    listing.status = listing.status_before_hidden or S.paused
-    listing.status_before_hidden = None
-    listing.hidden_reason = None
-    audit.record(db, admin, "listing.restore", "listing", listing.id, ip)
-    db.commit()
-    db.refresh(listing)
-    return listing
-
-
-# --- Usuarios -------------------------------------------------------------------------------
-
-
-def _admin_user(db: Session, user: User) -> AdminUser:
-    active = (
-        db.scalar(
-            select(func.count())
-            .select_from(Listing)
-            .where(Listing.seller_id == user.id, Listing.status == S.active)
+        like = f"%{q.strip().lower()}%"
+        stmt = stmt.where(
+            or_(
+                func.lower(Order.code).like(like),
+                func.lower(User.email).like(like),
+                func.lower(Order.recipient_name).like(like),
+                func.lower(Order.phone).like(like),
+            )
         )
-        or 0
-    )
-    return AdminUser(
+    stmt = stmt.order_by(Order.created_at.desc(), Order.id.desc())
+    items, total, page, page_size, _ = paginate(db, stmt, page, page_size)
+    return _page([order_row(o) for o in items], total, page, page_size)
+
+
+# --- Clientes -------------------------------------------------------------------------------
+
+
+def _admin_customer(db: Session, user: User) -> AdminCustomer:
+    count, spent = db.execute(
+        select(func.count(Order.id), func.coalesce(func.sum(Order.total), 0)).where(
+            Order.user_id == user.id, Order.status.in_(PAID_STATES)
+        )
+    ).one()
+    return AdminCustomer(
         id=user.id,
         email=user.email,
         display_name=user.display_name,
         full_name=user.full_name,
+        phone=user.phone,
         role=user.role,
         status=user.status,
         suspended_reason=user.suspended_reason,
         email_verified=user.email_verified,
-        active_listings=active,
-        sales_count=user.sales_count,
-        rating_avg=user.rating_avg,
-        rating_count=user.rating_count,
+        orders_count=int(count),
+        total_spent=int(spent),
         created_at=user.created_at,
         last_login_at=user.last_login_at,
     )
+
+
+def customer_orders(db: Session, user_id: int) -> list[AdminOrderRow]:
+    orders = db.scalars(
+        select(Order)
+        .where(Order.user_id == user_id)
+        .options(selectinload(Order.items))
+        .order_by(Order.created_at.desc())
+        .limit(50)
+    )
+    return [order_row(o) for o in orders]
+
+
+# --- Cuentas -------------------------------------------------------------------------------
 
 
 def list_users(
@@ -423,7 +257,7 @@ def list_users(
             )
         )
     items, total, page, page_size, _ = paginate(db, stmt, page, page_size)
-    return _page([_admin_user(db, u) for u in items], total, page, page_size)
+    return _page([_admin_customer(db, u) for u in items], total, page, page_size)
 
 
 def _suspend(db: Session, admin: User, user: User, reason: str, ip: str | None) -> None:
@@ -437,17 +271,19 @@ def _suspend(db: Session, admin: User, user: User, reason: str, ip: str | None) 
     audit.record(db, admin, "user.suspend", "user", user.id, ip, reason=reason)
 
 
-def suspend_user(db: Session, admin: User, user_id: int, reason: str, ip: str | None) -> AdminUser:
+def suspend_user(
+    db: Session, admin: User, user_id: int, reason: str, ip: str | None
+) -> AdminCustomer:
     user = db.get(User, user_id)
     if user is None:
         raise NotFound("No encontramos ese usuario.")
     _suspend(db, admin, user, reason, ip)
     db.commit()
     db.refresh(user)
-    return _admin_user(db, user)
+    return _admin_customer(db, user)
 
 
-def reactivate_user(db: Session, admin: User, user_id: int, ip: str | None) -> AdminUser:
+def reactivate_user(db: Session, admin: User, user_id: int, ip: str | None) -> AdminCustomer:
     user = db.get(User, user_id)
     if user is None or user.status == UserStatus.deleted:
         raise NotFound("No encontramos ese usuario.")
@@ -456,10 +292,12 @@ def reactivate_user(db: Session, admin: User, user_id: int, ip: str | None) -> A
     audit.record(db, admin, "user.reactivate", "user", user.id, ip)
     db.commit()
     db.refresh(user)
-    return _admin_user(db, user)
+    return _admin_customer(db, user)
 
 
-def set_role(db: Session, admin: User, user_id: int, role: UserRole, ip: str | None) -> AdminUser:
+def set_role(
+    db: Session, admin: User, user_id: int, role: UserRole, ip: str | None
+) -> AdminCustomer:
     user = db.get(User, user_id)
     if user is None or user.status == UserStatus.deleted:
         raise NotFound("No encontramos ese usuario.")
@@ -470,35 +308,49 @@ def set_role(db: Session, admin: User, user_id: int, role: UserRole, ip: str | N
     audit.record(db, admin, "user.role", "user", user.id, ip, previous=previous, role=role)
     db.commit()
     db.refresh(user)
-    return _admin_user(db, user)
+    return _admin_customer(db, user)
 
 
-# --- Reseñas --------------------------------------------------------------------------------
+# --- Reseñas -------------------------------------------------------------------------------
 
 
-def set_review_hidden(
-    db: Session, admin: User, review_id: int, hidden: bool, ip: str | None, *, commit: bool = True
-) -> AdminReview:
-    review = db.get(Review, review_id)
-    if review is None:
-        raise NotFound("No encontramos esa reseña.")
-    review.is_hidden = hidden
-    recalc_reputation(db, review.reviewee_id)
-    audit.record(db, admin, "review.hide" if hidden else "review.restore", "review", review.id, ip)
-    if commit:
-        db.commit()
-        db.refresh(review)
-    reviewee = db.get(User, review.reviewee_id)
+def admin_review(review: Review) -> AdminReview:
     return AdminReview(
         id=review.id,
         rating=review.rating,
         comment=review.comment,
         is_hidden=review.is_hidden,
-        reviewer_name=review.reviewer.display_name,
-        reviewee_id=review.reviewee_id,
-        reviewee_name=reviewee.display_name if reviewee else "",
+        author_name=review.user.display_name,
+        author_email=review.user.email,
+        product_id=review.product_id,
+        product_title=review.product.title if review.product else None,
+        order_code=None,
         created_at=review.created_at,
     )
+
+
+def list_reviews(
+    db: Session, *, hidden: bool | None, rating: int | None, page: int, page_size: int
+) -> dict[str, Any]:
+    stmt = select(Review).order_by(Review.created_at.desc(), Review.id.desc())
+    if hidden is not None:
+        stmt = stmt.where(Review.is_hidden.is_(hidden))
+    if rating is not None:
+        stmt = stmt.where(Review.rating == rating)
+    items, total, page, page_size, _ = paginate(db, stmt, page, page_size)
+    codes = dict(
+        db.execute(
+            select(OrderItem.id, Order.code)
+            .join(Order, Order.id == OrderItem.order_id)
+            .where(OrderItem.id.in_([r.order_item_id for r in items]))
+        ).tuples()
+    )
+    rows = []
+    for review in items:
+        row = admin_review(review)
+        row.order_code = codes.get(review.order_item_id)
+        rows.append(row)
+    return _page(rows, total, page, page_size)
 
 
 # --- Categorías -----------------------------------------------------------------------------
@@ -514,11 +366,9 @@ def _validate_schema(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def _admin_category(db: Session, category: Category) -> AdminCategory:
-    listings = (
+    products = (
         db.scalar(
-            select(func.count())
-            .select_from(Listing)
-            .where(Listing.category_id == category.id, Listing.status != S.deleted)
+            select(func.count()).select_from(Product).where(Product.category_id == category.id)
         )
         or 0
     )
@@ -533,7 +383,7 @@ def _admin_category(db: Session, category: Category) -> AdminCategory:
         avg_weight_kg=category.avg_weight_kg,
         sort_order=category.sort_order,
         is_active=category.is_active,
-        listings_count=listings,
+        products_count=products,
     )
 
 

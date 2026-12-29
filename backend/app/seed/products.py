@@ -1,4 +1,4 @@
-"""Publicaciones de demostración con fotos generadas. Idempotente: si ya hay publicaciones, no duplica."""
+"""Productos de demostración con fotos generadas. Idempotente: si ya hay productos, no duplica."""
 
 import random
 from datetime import timedelta
@@ -8,14 +8,13 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.database import utcnow
-from app.models.catalog import Category, City
-from app.models.listing import Listing, ListingImage, ListingStatus
-from app.models.user import User
+from app.models.catalog import Category
+from app.models.product import Condition, FunctionalStatus, Product, ProductImage, ProductStatus
 from app.seed.images import render_photo
-from app.services.images import store_listing_image
-from app.services.listings import slugify
+from app.services.images import store_product_image
+from app.services.products import slugify
 
-# (vendedor 0-5, categoría, título, marca, precio, estado, funciona, ciudad, atributos, extra)
+# (categoría, título, marca, precio, estado, funciona, atributos, extra). «s» y «city» ya no se usan.
 DEMO: list[dict[str, Any]] = [
     {
         "s": 0,
@@ -716,27 +715,27 @@ DESCRIPTIONS = {
     ],
 }
 
-# Algunas publicaciones demo en otros estados para ver «Mis publicaciones» completo.
-EXTRA_STATUS = {5: ListingStatus.paused, 12: ListingStatus.reserved, 30: ListingStatus.sold}
+# Índices de DEMO que se venden como nuevos (sin uso) y los destacados del inicio.
+NEW_ITEMS = {1, 7, 15, 22, 34}
+FEATURED = {0, 3, 8, 12, 19, 27, 33, 40}
+ARCHIVED = {30}
 
 
-def _photos_for(listing: Listing, icon: str, index: int, count: int) -> None:
+def _photos_for(product: Product, icon: str, index: int, count: int) -> None:
     for variant in range(count):
-        stored = store_listing_image(listing.id, render_photo(icon, index, variant))
-        listing.images.append(
-            ListingImage(key=stored.key, width=stored.width, height=stored.height, position=variant)
+        stored = store_product_image(product.id, render_photo(icon, index, variant))
+        product.images.append(
+            ProductImage(key=stored.key, width=stored.width, height=stored.height, position=variant)
         )
 
 
-def seed_listings(db: Session, many: int = 0) -> dict[str, int]:
-    existing = db.scalar(select(func.count()).select_from(Listing)) or 0
-    users = list(
-        db.scalars(select(User).where(User.email.like("%@demo.example.com")).order_by(User.id))
-    )
-    if len(users) < 6:
-        return {"publicaciones creadas": 0}
+def _sku(category: Category, index: int) -> str:
+    return f"{category.slug[:4].upper()}-{index + 1:04d}"
+
+
+def seed_products(db: Session, many: int = 0) -> dict[str, int]:
+    existing = db.scalar(select(func.count()).select_from(Product)) or 0
     categories = {c.slug: c for c in db.scalars(select(Category))}
-    cities = {c.name: c for c in db.scalars(select(City))}
     rng = random.Random(42)
     now = utcnow()
     created = 0
@@ -744,83 +743,85 @@ def seed_listings(db: Session, many: int = 0) -> dict[str, int]:
     if existing == 0:
         for index, item in enumerate(DEMO):
             category = categories[item["c"]]
-            published = now - timedelta(hours=rng.randint(1, 24 * 20))
-            status = EXTRA_STATUS.get(index, ListingStatus.active)
-            listing = Listing(
-                seller_id=users[item["s"]].id,
+            published = now - timedelta(hours=rng.randint(1, 24 * 40))
+            is_new = index in NEW_ITEMS
+            price = item["p"]
+            compare_at = None
+            if index % 4 == 0 and not is_new:
+                compare_at = int(price * rng.choice([1.15, 1.2, 1.3])) // 1000 * 1000
+            warranty_days = item.get("w") or 0
+            product = Product(
                 category_id=category.id,
+                sku=_sku(category, index),
                 title=item["t"],
                 slug=slugify(item["t"]),
                 description=rng.choice(DESCRIPTIONS[item["f"]]),
                 brand=item.get("b"),
                 model=item.get("m"),
                 year=item.get("y"),
-                condition=item["cond"],
-                functional_status=item["f"],
-                fault_description=item.get("fault"),
-                price=item["p"],
-                is_negotiable=item.get("neg", False),
+                condition=Condition.new if is_new else Condition(item["cond"]),
+                functional_status=FunctionalStatus.working
+                if is_new
+                else FunctionalStatus(item["f"]),
+                fault_description=None if is_new else item.get("fault"),
+                price=price,
+                compare_at_price=compare_at,
+                stock=0 if index in {9, 26} else rng.choice([1, 1, 2, 3, 5]),
                 attributes=item["a"],
-                city_id=cities[item["city"]].id,
-                delivery_options=rng.choice(
-                    [["pickup"], ["pickup", "seller_delivers"], ["pickup", "shipping_agreed"]]
-                ),
-                warranty_days=item.get("w"),
-                status=status,
+                warranty_months=12
+                if is_new
+                else max(1, warranty_days // 30)
+                if warranty_days
+                else 3,
+                is_featured=index in FEATURED,
+                status=ProductStatus.archived if index in ARCHIVED else ProductStatus.active,
                 published_at=published,
-                expires_at=published + timedelta(days=60),
-                sold_at=now - timedelta(days=1) if status == ListingStatus.sold else None,
                 views_count=rng.randint(3, 240),
             )
-            db.add(listing)
+            if is_new:
+                product.description = (
+                    "Producto nuevo, sin uso, en su caja original. Incluye garantía de fábrica "
+                    "y factura de compra."
+                )
+            db.add(product)
             db.flush()
-            _photos_for(listing, category.icon, index, rng.choice([2, 3, 3]))
+            _photos_for(product, category.icon, index, rng.choice([2, 3, 3]))
             created += 1
-        # Un borrador para la primera persona demo
         db.add(
-            Listing(
-                seller_id=users[0].id,
+            Product(
                 category_id=categories["microondas"].id,
-                title="Microondas Haceb",
-                slug="microondas-haceb",
-                status=ListingStatus.draft,
+                title="Microondas Haceb 20 L",
+                slug="microondas-haceb-20-l",
+                status=ProductStatus.draft,
                 attributes={},
-                delivery_options=[],
             )
         )
         db.commit()
 
     if many:
-        leaf_slugs = [d["c"] for d in DEMO]
-        city_list = list(cities.values())
         for n in range(many):
             template = DEMO[n % len(DEMO)]
             category = categories[template["c"]]
             published = now - timedelta(minutes=rng.randint(1, 60 * 24 * 50))
             db.add(
-                Listing(
-                    seller_id=users[n % len(users)].id,
-                    category_id=categories[rng.choice(leaf_slugs)].id
-                    if not template["a"]
-                    else category.id,
+                Product(
+                    category_id=category.id,
                     title=f"{template['t']} ({n + 1})",
                     slug=slugify(template["t"]),
                     description=rng.choice(DESCRIPTIONS[template["f"]]),
                     brand=template.get("b"),
-                    condition=template["cond"],
-                    functional_status=template["f"],
+                    condition=Condition(template["cond"]),
+                    functional_status=FunctionalStatus(template["f"]),
                     fault_description=template.get("fault"),
                     price=int(template["p"] * rng.uniform(0.6, 1.4)) // 1000 * 1000,
+                    stock=rng.randint(0, 5),
                     attributes=template["a"],
-                    city_id=rng.choice(city_list).id,
-                    delivery_options=["pickup"],
-                    status=ListingStatus.active,
+                    status=ProductStatus.active,
                     published_at=published,
-                    expires_at=published + timedelta(days=60),
                 )
             )
             created += 1
             if n % 500 == 0:
                 db.flush()
         db.commit()
-    return {"publicaciones creadas": created}
+    return {"productos creados": created}

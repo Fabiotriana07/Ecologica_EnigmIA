@@ -1,90 +1,89 @@
 from datetime import date, datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 from pydantic import Field
 
-from app.models.listing import ListingStatus
-from app.models.moderation import ReportReason, ReportStatus, ReportTarget
 from app.models.user import UserRole, UserStatus
+from app.schemas.catalog import CityOut
 from app.schemas.common import CleanText, Schema
-from app.schemas.listing import CoverOut
+from app.schemas.shop import OrderSummary
 
 Reason = Annotated[CleanText, Field(min_length=3, max_length=300)]
 
 
-class ReportIn(Schema):
-    target_type: ReportTarget
-    target_id: int
-    reason: ReportReason
-    details: Annotated[CleanText, Field(max_length=1000)] | None = None
+class ReasonIn(Schema):
+    reason: Reason
 
 
-class ReportCreated(Schema):
-    id: int
-    status: ReportStatus
+class NoteIn(Schema):
+    note: Annotated[CleanText, Field(min_length=2, max_length=500)]
 
 
-class TargetSummary(Schema):
-    label: str
-    link: str | None
-    owner_id: int | None
-    owner_name: str | None
-    status: str | None
-    excerpt: str | None
+class RoleIn(Schema):
+    role: UserRole
 
 
-class AdminReport(Schema):
-    id: int
-    target_type: ReportTarget
-    target_id: int
-    reason: ReportReason
-    details: str | None
-    status: ReportStatus
-    reporter_id: int
-    reporter_name: str
-    resolution_note: str | None
-    created_at: datetime
-    resolved_at: datetime | None
-    target: TargetSummary
-    open_reports_on_target: int
+# --- Pedidos ----------------------------------------------------------------------------------
 
 
-class ResolveIn(Schema):
-    status: Literal["resolved", "dismissed"]
-    resolution_note: Annotated[CleanText, Field(max_length=500)] | None = None
-    action: Literal["none", "hide_target", "suspend_user"] = "none"
+class AdminOrderRow(OrderSummary):
+    customer_name: str
+    customer_email: str
+    city_name: str
+    needs_review: bool
 
 
-class AdminListing(Schema):
-    id: int
-    slug: str
-    title: str | None
-    price: int | None
-    status: ListingStatus
-    cover: CoverOut | None
-    seller_id: int
-    seller_name: str
-    category: str
-    hidden_reason: str | None
-    created_at: datetime
-    published_at: datetime | None
+class ShipIn(Schema):
+    carrier: Annotated[CleanText, Field(max_length=60)] | None = None
+    tracking_number: Annotated[CleanText, Field(max_length=60)] | None = None
+    tracking_url: Annotated[str, Field(max_length=300, pattern=r"^https?://")] | None = None
 
 
-class AdminUser(Schema):
+class OrderCounts(Schema):
+    counts: dict[str, int]
+    needs_review: int
+
+
+# --- Clientes ---------------------------------------------------------------------------------
+
+
+class AdminCustomer(Schema):
     id: int
     email: str
     display_name: str
     full_name: str
+    phone: str | None
     role: UserRole
     status: UserStatus
     suspended_reason: str | None
     email_verified: bool
-    active_listings: int
-    sales_count: int
-    rating_avg: float
-    rating_count: int
+    orders_count: int
+    total_spent: int
     created_at: datetime
     last_login_at: datetime | None
+
+
+# --- Envíos -----------------------------------------------------------------------------------
+
+
+class ShippingRateIn(Schema):
+    city_id: int
+    price: Annotated[int, Field(ge=0, le=5_000_000)]
+    days_min: Annotated[int, Field(ge=0, le=60)] = 1
+    days_max: Annotated[int, Field(ge=0, le=60)] = 3
+    is_active: bool = True
+
+
+class ShippingRateOut(Schema):
+    id: int
+    city: CityOut
+    price: int
+    days_min: int
+    days_max: int
+    is_active: bool
+
+
+# --- Reseñas ----------------------------------------------------------------------------------
 
 
 class AdminReview(Schema):
@@ -92,18 +91,15 @@ class AdminReview(Schema):
     rating: int
     comment: str | None
     is_hidden: bool
-    reviewer_name: str
-    reviewee_id: int
-    reviewee_name: str
+    author_name: str
+    author_email: str
+    product_id: int
+    product_title: str | None
+    order_code: str | None
     created_at: datetime
 
 
-class ReasonIn(Schema):
-    reason: Reason
-
-
-class RoleIn(Schema):
-    role: UserRole
+# --- Categorías y auditoría -------------------------------------------------------------------
 
 
 class CategoryIn(Schema):
@@ -139,7 +135,7 @@ class AdminCategory(Schema):
     avg_weight_kg: float | None
     sort_order: int
     is_active: bool
-    listings_count: int
+    products_count: int
 
 
 class AuditOut(Schema):
@@ -153,25 +149,45 @@ class AuditOut(Schema):
     created_at: datetime
 
 
-class DayCount(Schema):
+# --- Métricas ---------------------------------------------------------------------------------
+
+
+class DayAmount(Schema):
     day: date
-    count: int
+    orders: int
+    revenue: int
 
 
-class CategoryCount(Schema):
+class CategoryUnits(Schema):
     category: str
-    count: int
+    units: int
+
+
+class LowStockItem(Schema):
+    id: int
+    title: str | None
+    stock: int
 
 
 class AdminStats(Schema):
-    users_total: int
-    users_new_7d: int
-    listings_active: int
-    sales_30d: int
-    reports_open: int
-    kg_reused: float
-    listings_per_day: list[DayCount]
-    active_by_category: list[CategoryCount]
+    revenue_today: int
+    revenue_7d: int
+    revenue_30d: int
+    orders_30d: int
+    average_ticket_30d: int
+    to_prepare: int
+    to_ship: int
+    pending_payment: int
+    needs_review: int
+    unread_messages: int
+    customers_total: int
+    customers_new_7d: int
+    products_active: int
+    out_of_stock: int
+    low_stock: list[LowStockItem]
+    revenue_per_day: list[DayAmount]
+    units_by_category: list[CategoryUnits]
+    status_counts: dict[str, int]
 
 
 class AdminPage[T](Schema):

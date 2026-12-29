@@ -1,201 +1,124 @@
+"""Panel de la tienda: acceso, clientes, tarifas de envío, métricas, categorías y auditoría."""
+
 from collections.abc import Callable
-from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.listing import Listing, ListingStatus
 from app.models.moderation import AuditLog
-from app.models.notification import Notification
-from app.models.user import User, UserRole, UserStatus
-from tests.factories import DEFAULT_PASSWORD, auth_headers, category
-
-S = ListingStatus
-
-
-@pytest.fixture
-def admin(make_user: Callable[..., User]) -> User:
-    return make_user(role=UserRole.admin, email="admin-test@example.com")
-
-
-def _report(client: TestClient, user: User, target_type: str, target_id: int, **extra: Any) -> Any:
-    return client.post(
-        "/api/v1/reports",
-        headers=auth_headers(user),
-        json={"target_type": target_type, "target_id": target_id, "reason": "fraud", **extra},
-    )
-
-
-# --- Reportes --------------------------------------------------------------------------------
-
-
-def test_report_rules(
-    client: TestClient, make_user: Callable[..., User], make_listing: Callable[..., Listing]
-) -> None:
-    seller, reporter = make_user(), make_user()
-    listing = make_listing(seller)
-    assert _report(client, seller, "listing", listing.id).status_code == 409  # propio
-    assert _report(client, reporter, "listing", 99999).status_code == 404
-    ok = _report(client, reporter, "listing", listing.id, details="Pide pago por adelantado")
-    assert ok.status_code == 201
-    assert _report(client, reporter, "listing", listing.id).status_code == 409  # duplicado
-    assert _report(client, reporter, "user", seller.id).status_code == 201
-    assert _report(client, reporter, "user", reporter.id).status_code == 409
-
-
-def test_cannot_report_message_from_others_conversation(
-    client: TestClient, make_user: Callable[..., User], make_listing: Callable[..., Listing]
-) -> None:
-    seller, buyer, outsider = make_user(), make_user(), make_user()
-    listing = make_listing(seller)
-    conv = client.post(
-        "/api/v1/conversations",
-        headers=auth_headers(buyer),
-        json={"listing_id": listing.id, "message": "Paga primero por Nequi"},
-    ).json()
-    msg_id = client.get(
-        f"/api/v1/conversations/{conv['id']}/messages", headers=auth_headers(seller)
-    ).json()[0]["id"]
-    assert _report(client, outsider, "message", msg_id).status_code == 404
-    assert _report(client, seller, "message", msg_id).status_code == 201
-
-
-# --- Permisos --------------------------------------------------------------------------------
+from app.models.product import Product
+from app.models.user import User
+from tests.factories import DEFAULT_PASSWORD, auth_headers, category, city, create_address
 
 
 @pytest.mark.parametrize(
     "path",
     [
         "/api/v1/admin/stats",
-        "/api/v1/admin/reports",
-        "/api/v1/admin/users",
+        "/api/v1/admin/orders",
+        "/api/v1/admin/customers",
+        "/api/v1/admin/shipping-rates",
+        "/api/v1/admin/conversations",
+        "/api/v1/admin/reviews",
         "/api/v1/admin/audit-logs",
     ],
 )
-def test_non_admin_forbidden(client: TestClient, make_user: Callable[..., User], path: str) -> None:
-    assert client.get(path, headers=auth_headers(make_user())).status_code == 403
-    assert client.get(path).status_code == 401
+def test_non_admin_forbidden(client: TestClient, customer: User, path: str) -> None:
+    assert client.get(path, headers=auth_headers(customer)).status_code == 403
 
 
-# --- Moderación ------------------------------------------------------------------------------
-
-
-def test_resolve_report_hiding_listing(
-    client: TestClient,
-    db: Session,
-    admin: User,
-    make_user: Callable[..., User],
-    make_listing: Callable[..., Listing],
+def test_suspend_customer_revokes_sessions(
+    client: TestClient, admin: User, make_user: Callable[..., User]
 ) -> None:
-    seller, r1, r2 = make_user(), make_user(), make_user()
-    listing = make_listing(seller, title="Televisor robado barato 50 pulgadas")
-    id1 = _report(client, r1, "listing", listing.id).json()["id"]
-    _report(client, r2, "listing", listing.id)
-    queue = client.get("/api/v1/admin/reports", headers=auth_headers(admin)).json()
-    assert queue["total"] == 2
-    assert queue["items"][0]["open_reports_on_target"] == 2
-    assert queue["items"][0]["target"]["owner_id"] == seller.id
-
-    res = client.patch(
-        f"/api/v1/admin/reports/{id1}",
+    user = make_user(email="suspender@example.com")
+    login = client.post(
+        "/api/v1/auth/login", json={"email": "suspender@example.com", "password": DEFAULT_PASSWORD}
+    )
+    assert login.status_code == 200
+    res = client.post(
+        f"/api/v1/admin/customers/{user.id}/suspend",
         headers=auth_headers(admin),
-        json={"status": "resolved", "action": "hide_target", "resolution_note": "Artículo robado"},
-    )
-    assert res.status_code == 200, res.text
-    # Sale de la búsqueda al instante
-    assert listing.id not in [i["id"] for i in client.get("/api/v1/listings").json()["items"]]
-    db.expire_all()
-    stored = db.get(Listing, listing.id)
-    assert stored is not None
-    assert stored.status == S.hidden
-    assert stored.status_before_hidden == S.active
-    # Ambos reportes quedan cerrados y quienes reportaron reciben aviso
-    assert client.get("/api/v1/admin/reports", headers=auth_headers(admin)).json()["total"] == 0
-    notified = {
-        n.user_id
-        for n in db.scalars(select(Notification).where(Notification.type == "report_resolved"))
-    }
-    assert notified == {r1.id, r2.id}
-    assert (
-        db.scalar(
-            select(Notification).where(
-                Notification.user_id == seller.id, Notification.type == "listing_hidden"
-            )
-        )
-        is not None
-    )
-    actions = [a.action for a in db.scalars(select(AuditLog))]
-    assert "listing.hide" in actions
-    assert "report.resolve" in actions
-
-    # Restaurar vuelve al estado anterior
-    res = client.post(f"/api/v1/admin/listings/{listing.id}/restore", headers=auth_headers(admin))
-    assert res.json()["status"] == "active"
-
-
-def test_suspend_from_report_revokes_sessions(
-    client: TestClient,
-    db: Session,
-    admin: User,
-    make_user: Callable[..., User],
-) -> None:
-    bad, reporter = make_user(email="malo@example.com"), make_user()
-    client.post(
-        "/api/v1/auth/login", json={"email": "malo@example.com", "password": DEFAULT_PASSWORD}
-    )
-    report_id = _report(client, reporter, "user", bad.id).json()["id"]
-    res = client.patch(
-        f"/api/v1/admin/reports/{report_id}",
-        headers=auth_headers(admin),
-        json={"status": "resolved", "action": "suspend_user", "resolution_note": "Estafas"},
+        json={"reason": "Pagos sospechosos"},
     )
     assert res.status_code == 200
-    db.expire_all()
-    assert db.get(User, bad.id).status == UserStatus.suspended  # type: ignore[union-attr]
-    assert client.post("/api/v1/auth/refresh").status_code in (401, 403)
-    assert client.get("/api/v1/users/me", headers=auth_headers(bad)).status_code == 403
-    res = client.post(f"/api/v1/admin/users/{bad.id}/reactivate", headers=auth_headers(admin))
-    assert res.json()["status"] == "active"
+    assert res.json()["status"] == "suspended"
+    assert client.get("/api/v1/users/me", headers=auth_headers(user)).status_code == 403
+    assert client.post("/api/v1/auth/refresh").status_code == 401
+    back = client.post(f"/api/v1/admin/customers/{user.id}/reactivate", headers=auth_headers(admin))
+    assert back.json()["status"] == "active"
+    found = client.get(
+        "/api/v1/admin/customers", headers=auth_headers(admin), params={"q": "suspender"}
+    ).json()
+    assert [c["id"] for c in found["items"]] == [user.id]
 
 
 def test_admin_cannot_suspend_or_demote_self(client: TestClient, admin: User) -> None:
     res = client.post(
-        f"/api/v1/admin/users/{admin.id}/suspend",
+        f"/api/v1/admin/customers/{admin.id}/suspend",
         headers=auth_headers(admin),
         json={"reason": "prueba"},
     )
     assert res.status_code == 409
     res = client.patch(
-        f"/api/v1/admin/users/{admin.id}/role", headers=auth_headers(admin), json={"role": "user"}
+        f"/api/v1/admin/customers/{admin.id}/role",
+        headers=auth_headers(admin),
+        json={"role": "user"},
     )
     assert res.status_code == 409
 
 
-def test_dismiss_report(
-    client: TestClient,
-    admin: User,
-    make_user: Callable[..., User],
-    make_listing: Callable[..., Listing],
-) -> None:
-    listing = make_listing(make_user())
-    report_id = _report(client, make_user(), "listing", listing.id).json()["id"]
-    res = client.patch(
-        f"/api/v1/admin/reports/{report_id}",
-        headers=auth_headers(admin),
-        json={"status": "dismissed"},
+def test_shipping_rates_crud(client: TestClient, db: Session, admin: User, customer: User) -> None:
+    headers = auth_headers(admin)
+    bogota = city(db, "Bogotá")
+    created = client.put(
+        "/api/v1/admin/shipping-rates",
+        headers=headers,
+        json={"city_id": bogota.id, "price": 12000, "days_min": 1, "days_max": 2},
     )
-    assert res.json()["status"] == "dismissed"
-    again = client.patch(
-        f"/api/v1/admin/reports/{report_id}",
-        headers=auth_headers(admin),
-        json={"status": "resolved"},
+    assert created.status_code == 200, created.text
+    rate_id = created.json()["id"]
+    updated = client.put(
+        "/api/v1/admin/shipping-rates",
+        headers=headers,
+        json={"city_id": bogota.id, "price": 9000, "days_min": 1, "days_max": 1},
     )
-    assert again.status_code == 409
+    assert updated.json()["id"] == rate_id
+    assert updated.json()["price"] == 9000
+    bad = client.put(
+        "/api/v1/admin/shipping-rates",
+        headers=headers,
+        json={"city_id": bogota.id, "price": 9000, "days_min": 3, "days_max": 1},
+    )
+    assert bad.status_code == 422
+    public = client.get("/api/v1/shipping/cities").json()
+    assert [c["city"]["name"] for c in public] == ["Bogotá"]
+
+    # Desactivar: la dirección del cliente queda sin envío.
+    client.put(
+        "/api/v1/admin/shipping-rates",
+        headers=headers,
+        json={"city_id": bogota.id, "price": 9000, "is_active": False},
+    )
+    create_address(db, customer, "Bogotá")
+    addresses = client.get("/api/v1/me/addresses", headers=auth_headers(customer)).json()
+    assert addresses[0]["shipping"] is None
+    deleted = client.delete(f"/api/v1/admin/shipping-rates/{rate_id}", headers=headers)
+    assert deleted.status_code == 204
+    actions = set(db.scalars(select(AuditLog.action)))
+    assert {"shipping.upsert", "shipping.delete"} <= actions
 
 
-# --- Categorías y métricas -------------------------------------------------------------------
+def test_stats_shape(client: TestClient, admin: User, make_product: Callable[..., Product]) -> None:
+    make_product(stock=1)
+    make_product(stock=0)
+    stats = client.get("/api/v1/admin/stats", headers=auth_headers(admin)).json()
+    assert stats["products_active"] == 2
+    assert stats["out_of_stock"] == 1
+    assert len(stats["revenue_per_day"]) == 30
+    assert len(stats["low_stock"]) == 2
+    assert set(stats["status_counts"]) >= {"pending_payment", "paid", "delivered"}
 
 
 def test_category_admin(client: TestClient, db: Session, admin: User) -> None:
@@ -228,6 +151,7 @@ def test_category_admin(client: TestClient, db: Session, admin: User) -> None:
         },
     )
     assert ok.status_code == 201, ok.text
+    assert ok.json()["products_count"] == 0
     cat_id = ok.json()["id"]
     dup = client.post(
         "/api/v1/admin/categories",
@@ -241,46 +165,7 @@ def test_category_admin(client: TestClient, db: Session, admin: User) -> None:
     assert res.json()["is_active"] is False
     slugs = [c["slug"] for g in client.get("/api/v1/categories").json() for c in g["children"]]
     assert "cafeteras-express" not in slugs
-
-
-def test_stats(
-    client: TestClient,
-    admin: User,
-    make_user: Callable[..., User],
-    make_listing: Callable[..., Listing],
-) -> None:
-    make_listing(make_user())
-    body = client.get("/api/v1/admin/stats", headers=auth_headers(admin)).json()
-    assert body["listings_active"] == 1
-    assert len(body["listings_per_day"]) == 30
-    assert body["listings_per_day"][-1]["count"] == 1
-    assert body["active_by_category"][0] == {"category": "Televisores y video", "count": 1}
-
-
-def test_hide_review_recalculates(
-    client: TestClient,
-    db: Session,
-    admin: User,
-    make_user: Callable[..., User],
-    make_listing: Callable[..., Listing],
-) -> None:
-    seller, buyer = make_user(), make_user()
-    listing = make_listing(seller)
-    client.post(
-        "/api/v1/conversations",
-        headers=auth_headers(buyer),
-        json={"listing_id": listing.id, "message": "Hola"},
+    audit = client.get(
+        "/api/v1/admin/audit-logs", headers=headers, params={"entity_type": "category"}
     )
-    sale = client.post(
-        f"/api/v1/listings/{listing.id}/mark-sold",
-        headers=auth_headers(seller),
-        json={"buyer_id": buyer.id, "final_price": 500000},
-    ).json()
-    review = client.post(
-        f"/api/v1/sales/{sale['id']}/reviews", headers=auth_headers(buyer), json={"rating": 1}
-    ).json()
-    assert client.get(f"/api/v1/users/{seller.id}").json()["rating_count"] == 1
-    res = client.post(f"/api/v1/admin/reviews/{review['id']}/hide", headers=auth_headers(admin))
-    assert res.json()["is_hidden"] is True
-    assert client.get(f"/api/v1/users/{seller.id}").json()["rating_count"] == 0
-    assert client.get(f"/api/v1/users/{seller.id}/reviews").json()["total"] == 0
+    assert {a["action"] for a in audit.json()["items"]} == {"category.create", "category.update"}

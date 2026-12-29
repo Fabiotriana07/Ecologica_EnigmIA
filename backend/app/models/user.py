@@ -1,16 +1,12 @@
 from datetime import datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, Index, String
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, utcnow
 from app.models.base import TimestampMixin, str_enum
 from app.storage.urls import media_url
-
-if TYPE_CHECKING:
-    from app.models.catalog import City
 
 
 class UserRole(StrEnum):
@@ -38,20 +34,12 @@ class User(TimestampMixin, Base):
     full_name: Mapped[str] = mapped_column(String(80))
     display_name: Mapped[str] = mapped_column(String(30))
     phone: Mapped[str | None] = mapped_column(String(20))
-    show_whatsapp: Mapped[bool] = mapped_column(default=False)
     avatar_key: Mapped[str | None] = mapped_column(String(255))
-    bio: Mapped[str | None] = mapped_column(String(300))
-    city_id: Mapped[int | None] = mapped_column(ForeignKey("cities.id", ondelete="SET NULL"))
     role: Mapped[UserRole] = mapped_column(str_enum(UserRole), default=UserRole.user)
     status: Mapped[UserStatus] = mapped_column(str_enum(UserStatus), default=UserStatus.active)
     suspended_reason: Mapped[str | None] = mapped_column(String(300))
     email_verified_at: Mapped[datetime | None]
-    rating_avg: Mapped[float] = mapped_column(default=0.0)
-    rating_count: Mapped[int] = mapped_column(default=0)
-    sales_count: Mapped[int] = mapped_column(default=0)
     last_login_at: Mapped[datetime | None]
-
-    city: Mapped["City | None"] = relationship(lazy="joined")
 
     @property
     def is_admin(self) -> bool:

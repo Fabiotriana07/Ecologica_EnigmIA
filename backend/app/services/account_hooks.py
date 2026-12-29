@@ -1,21 +1,19 @@
 """Efectos de eliminar una cuenta sobre otros dominios."""
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.models.listing import Listing, ListingStatus
+from app.models.shop import Address, Order, OrderStatus
 from app.models.user import User
 
 
 def on_account_deleted(db: Session, user: User) -> None:
-    """Se llama dentro de la transacción de anonimización: retira sus publicaciones no vendidas."""
-    from app.services.listings import soft_delete
+    """Dentro de la transacción de anonimización: cancela lo que no se pagó y borra direcciones."""
+    from app.services.orders import cancel
 
-    listings = db.scalars(
-        select(Listing).where(
-            Listing.seller_id == user.id,
-            Listing.status.not_in([ListingStatus.sold, ListingStatus.deleted]),
-        )
+    pending = db.scalars(
+        select(Order).where(Order.user_id == user.id, Order.status == OrderStatus.pending_payment)
     )
-    for listing in listings:
-        soft_delete(db, listing)
+    for order in pending:
+        cancel(db, order, "La cuenta se eliminó antes de pagar.", actor=None, by_customer=True)
+    db.execute(delete(Address).where(Address.user_id == user.id))

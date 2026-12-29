@@ -34,12 +34,22 @@ class Settings(BaseSettings):
 
     media_dir: Path = Path("./media")
     max_upload_mb: int = 8
-    max_images_per_listing: int = 10
-    max_active_listings: int = 30
-    listing_expiration_days: int = 60
-    offer_expiration_hours: int = 48
-    offer_min_ratio: float = 0.5
-    review_window_days: int = 30
+    max_images_per_product: int = 10
+    low_stock_threshold: int = 2
+
+    # Tienda y pedidos
+    store_name: str = "Ecológica"
+    store_support_email: str = "contacto@ecologica.example"
+    order_payment_minutes: int = 60
+    max_quantity_per_item: int = 10
+    max_lines_per_order: int = 20
+
+    # Pagos: "simulated" solo para desarrollo y pruebas; en producción, "wompi".
+    payment_provider: Literal["simulated", "wompi"] = "simulated"
+    wompi_public_key: str = ""
+    wompi_private_key: str = ""
+    wompi_integrity_secret: str = ""
+    wompi_events_secret: str = ""
 
     currency: str = "COP"
     timezone: str = "America/Bogota"
@@ -72,6 +82,20 @@ class Settings(BaseSettings):
             self.secret_key == DEFAULT_SECRET or len(self.secret_key) < 32
         ):
             raise ValueError("SECRET_KEY debe tener al menos 32 caracteres en producción.")
+        if self.env == "production" and self.payment_provider != "wompi":
+            raise ValueError("En producción PAYMENT_PROVIDER debe ser wompi.")
+        if self.payment_provider == "wompi" and not all(
+            (
+                self.wompi_public_key,
+                self.wompi_private_key,
+                self.wompi_integrity_secret,
+                self.wompi_events_secret,
+            )
+        ):
+            raise ValueError(
+                "Con PAYMENT_PROVIDER=wompi faltan llaves: WOMPI_PUBLIC_KEY, WOMPI_PRIVATE_KEY, "
+                "WOMPI_INTEGRITY_SECRET y WOMPI_EVENTS_SECRET."
+            )
         return self
 
     @property
@@ -89,6 +113,13 @@ class Settings(BaseSettings):
             elif "127.0.0.1" in origin:
                 origins.append(origin.replace("127.0.0.1", "localhost"))
         return origins
+
+    @property
+    def wompi_api_url(self) -> str:
+        """Sandbox o producción según el prefijo de la llave pública (pub_test_ / pub_prod_)."""
+        if self.wompi_public_key.startswith("pub_prod_"):
+            return "https://production.wompi.co/v1"
+        return "https://sandbox.wompi.co/v1"
 
     @property
     def max_upload_bytes(self) -> int:

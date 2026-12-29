@@ -1,8 +1,7 @@
-"""Factories y helpers de pruebas (se amplían en cada fase)."""
+"""Factories y helpers de pruebas de la tienda."""
 
 import itertools
 from collections.abc import Callable
-from datetime import timedelta
 from io import BytesIO
 from typing import Any
 
@@ -14,13 +13,14 @@ from sqlalchemy.orm import Session
 from app.core.database import utcnow
 from app.core.security import create_access_token, hash_password
 from app.models.catalog import Category, City
-from app.models.listing import (
+from app.models.product import (
     Condition,
     FunctionalStatus,
-    Listing,
-    ListingImage,
-    ListingStatus,
+    Product,
+    ProductImage,
+    ProductStatus,
 )
+from app.models.shop import Address, ShippingRate
 from app.models.user import User, UserRole, UserStatus
 
 DEFAULT_PASSWORD = "Clave12345"
@@ -74,61 +74,86 @@ def city(db: Session, name: str = "Medellín") -> City:
     return found
 
 
-def ready_fields(db: Session, category_slug: str = "televisores") -> dict[str, Any]:
+ATTRIBUTES: dict[str, dict[str, Any]] = {
+    "televisores": {"screen_size_in": 50, "resolution": "4K", "smart_tv": True},
+    "lavadoras": {"capacity_kg": 18, "load_type": "Carga superior"},
+    "neveras": {"capacity_l": 300, "no_frost": True},
+}
+
+
+def ready_fields(category_slug: str = "televisores") -> dict[str, Any]:
     """Campos válidos para publicar en la categoría dada."""
-    attributes: dict[str, dict[str, Any]] = {
-        "televisores": {"screen_size_in": 50, "resolution": "4K", "smart_tv": True},
-        "lavadoras": {"capacity_kg": 18, "load_type": "Carga superior"},
-        "neveras": {"capacity_l": 300, "no_frost": True},
-    }
     return {
         "title": "Televisor Samsung 50 pulgadas 4K",
-        "description": "Funciona perfecto, lo vendo porque compré uno más grande. Incluye control.",
+        "description": "Revisado por nuestro equipo, funciona perfecto. Incluye control y base.",
         "brand": "Samsung",
         "condition": Condition.good,
         "functional_status": FunctionalStatus.working,
         "price": 850000,
-        "attributes": attributes.get(category_slug, {}),
-        "city_id": city(db).id,
-        "delivery_options": ["pickup"],
+        "stock": 3,
+        "warranty_months": 3,
+        "attributes": ATTRIBUTES.get(category_slug, {}),
     }
 
 
-def create_listing(
+def create_product(
     db: Session,
-    seller: User,
     *,
     category_slug: str = "televisores",
-    status: ListingStatus = ListingStatus.active,
+    status: ProductStatus = ProductStatus.active,
     images: int = 1,
     **fields: Any,
-) -> Listing:
-    data = ready_fields(db, category_slug) | fields
-    now = utcnow()
-    listing = Listing(
-        seller_id=seller.id,
+) -> Product:
+    data = ready_fields(category_slug) | fields
+    product = Product(
         category_id=category(db, category_slug).id,
-        slug="publicacion-de-prueba",
+        slug="producto-de-prueba",
         status=status,
-        published_at=now if status != ListingStatus.draft else None,
-        expires_at=now + timedelta(days=60) if status != ListingStatus.draft else None,
+        published_at=utcnow() if status != ProductStatus.draft else None,
         **data,
     )
-    db.add(listing)
+    db.add(product)
     db.flush()
     for position in range(images):
         db.add(
-            ListingImage(
-                listing_id=listing.id,
-                key=f"listings/{listing.id}/fake{position}",
+            ProductImage(
+                product_id=product.id,
+                key=f"products/{product.id}/fake{position}",
                 width=1600,
                 height=1200,
                 position=position,
             )
         )
     db.commit()
-    db.refresh(listing)
-    return listing
+    db.refresh(product)
+    return product
+
+
+def create_rate(
+    db: Session, city_name: str = "Medellín", price: int = 15000, active: bool = True
+) -> ShippingRate:
+    rate = ShippingRate(
+        city_id=city(db, city_name).id, price=price, days_min=1, days_max=3, is_active=active
+    )
+    db.add(rate)
+    db.commit()
+    db.refresh(rate)
+    return rate
+
+
+def create_address(db: Session, user: User, city_name: str = "Medellín") -> Address:
+    address = Address(
+        user_id=user.id,
+        recipient_name=user.full_name,
+        phone="+573001234567",
+        city_id=city(db, city_name).id,
+        address_line="Cra. 43A # 12-30",
+        is_default=True,
+    )
+    db.add(address)
+    db.commit()
+    db.refresh(address)
+    return address
 
 
 def jpeg_bytes(width: int = 2400, height: int = 1800, exif_make: str | None = None) -> bytes:
@@ -152,8 +177,18 @@ def make_user(db: Session) -> Callable[..., User]:
 
 
 @pytest.fixture
-def make_listing(db: Session) -> Callable[..., Listing]:
-    def _make(seller: User, **kwargs: Any) -> Listing:
-        return create_listing(db, seller, **kwargs)
+def make_product(db: Session) -> Callable[..., Product]:
+    def _make(**kwargs: Any) -> Product:
+        return create_product(db, **kwargs)
 
     return _make
+
+
+@pytest.fixture
+def admin(db: Session) -> User:
+    return create_user(db, full_name="Equipo Tienda", role=UserRole.admin)
+
+
+@pytest.fixture
+def customer(db: Session) -> User:
+    return create_user(db, full_name="Carlos Pérez")

@@ -1,9 +1,131 @@
-# Ecológica — Marketplace de electrodomésticos y electrónicos de segunda mano
+# Ecológica — Tienda en línea de electrodomésticos y electrónicos
 
-**Especificación funcional y técnica · v1.0 · 28/12/2026**
+**Especificación funcional y técnica · v2.0 · 29/12/2026** (la v1.0 del 28/12/2026 describía un marketplace; ver sección V2)
 **Stack:** React + TypeScript (Vite) · FastAPI (Python) · SQLite
 
 > Este documento es la fuente de verdad del proyecto. Está escrito para quien lo va a construir (un agente de IA o una persona). Define qué se construye, cómo se organiza el código, las reglas de negocio, los contratos de la API, el diseño visual y el orden de trabajo.
+
+## V2. Cambio de modelo: tienda en línea (manda sobre el resto del documento)
+
+> **29/12/2026.** La empresa vende sus propios productos. Ya no es un marketplace: los clientes **solo compran**. Donde esta sección contradiga a las secciones 1 a 18 (escritas para el marketplace), manda esta sección. Lo que no se menciona aquí (stack, seguridad, sesiones, imágenes, búsqueda FTS, sistema de diseño, calidad) sigue igual.
+
+### V2.1 Decisiones de la empresa
+
+| Tema | Decisión |
+|---|---|
+| Quién vende | Solo la empresa. Los productos los carga el equipo desde el panel `/admin`. No hay módulo para que los clientes publiquen. |
+| Ubicación | No se muestra dónde está ningún producto. La ciudad solo existe en las direcciones de entrega del cliente. |
+| Pagos | Pasarela en línea **Wompi** (tarjeta, PSE, Nequi, etc.) con Web Checkout. Mientras la empresa no tenga llaves de comercio se usa el proveedor **simulado** (solo desarrollo y pruebas). |
+| Envíos | A domicilio, con **tarifa por ciudad** configurada en el panel (precio y días estimados). Solo se vende a ciudades con tarifa activa. |
+| Se conserva | Favoritos (lista de deseos), reseñas de compradores (solo de productos recibidos) y chat con la tienda. |
+| Se elimina | Publicar como usuario, ofertas, reservas, ventas entre personas, reputación de vendedores, perfiles públicos, reportes de la comunidad y ubicación de productos. |
+| Productos | Pueden ser nuevos o usados: la condición incluye «Nuevo» además de los grados de uso. Cada producto tiene inventario (`stock`). |
+| Referencia de experiencia | La tienda de Challenger (challenger.com.co): árbol de categorías, ficha con pestañas *Descripción / Especificaciones / Garantía*, comparador y canales de contacto. Solo como referencia de estructura: no se copian textos, fotos ni marca (su sitio prohíbe reproducir contenido). |
+
+### V2.2 Roles
+
+- **Visitante:** explora el catálogo, busca, ve fichas y reseñas, arma el carrito (se guarda en el navegador).
+- **Cliente** (`role=user`): además compra, guarda direcciones, paga, rastrea sus pedidos, guarda favoritos, califica lo que recibió y escribe a la tienda.
+- **Equipo** (`role=admin`): administra productos, inventario, pedidos, envíos, clientes, mensajes, reseñas, categorías y tarifas; todo queda en la auditoría.
+
+### V2.3 Modelo de datos (cambios)
+
+Se mantienen `users`, `refresh_tokens`, `user_tokens`, `departments`, `cities`, `categories`, `notifications` y `audit_logs`. `users` pierde los campos de vendedor (`rating_avg`, `rating_count`, `sales_count`, `show_whatsapp`, `bio`, `city_id`). Se eliminan `listings`, `listing_images`, `listing_views`, `offers`, `sales`, `reports` y las tablas de chat y reseñas anteriores. Tablas nuevas:
+
+- **products**: `id, category_id, sku (único, opcional), title, slug, brand, model, year, condition (new | like_new | good | fair | for_parts), functional_status (working | partially_working | not_working), fault_description, description, price, compare_at_price, stock, attributes (JSON según la ficha de la categoría), warranty_months, is_featured, status (draft | active | archived), published_at, views_count, favorites_count, sold_count, rating_avg, rating_count, created_at, updated_at`. Búsqueda en `products_fts` (FTS5 con triggers, igual que antes).
+- **product_images**: `id, product_id, key, width, height, position`.
+- **favorites**: `user_id, product_id, created_at`.
+- **addresses**: `id, user_id, label, recipient_name, phone, city_id, address_line, address_extra, neighborhood, notes, is_default`.
+- **shipping_rates**: `id, city_id (única), price, days_min, days_max, is_active`.
+- **orders**: `id, code (único, p. ej. EC-7K3M9Q), user_id, status, subtotal, shipping_cost, total, item_count, address snapshot (recipient_name, phone, city_id, city_name, department_name, address_line, address_extra, neighborhood, notes), customer_note, payment_expires_at, paid_at, shipped_at, delivered_at, cancelled_at, cancel_reason, carrier, tracking_number, tracking_url, needs_review, created_at, updated_at`.
+- **order_items**: `id, order_id, product_id, title, sku, image_key, unit_price, quantity, line_total` (copia de los datos al comprar).
+- **payments**: `id, order_id, provider (wompi | simulated), reference (único), amount, status (pending | approved | declined | voided | error), provider_transaction_id, payment_method, raw (JSON), created_at, updated_at`.
+- **order_events**: `id, order_id, type, message, visible_to_customer, actor_id, created_at` (línea de tiempo del pedido).
+- **reviews**: `id, product_id, order_item_id (único), user_id, rating 1–5, comment, is_hidden, created_at`.
+- **conversations**: `id, customer_id, product_id?, order_id?, subject, status (open | closed), last_message_at, last_message_preview, customer_last_read_at, staff_last_read_at, created_at`.
+- **messages**: `id, conversation_id, sender_id?, from_staff, body, created_at`.
+
+### V2.4 Reglas de negocio
+
+**Carrito y precios.** El carrito vive en el navegador. El backend nunca confía en precios del cliente: `POST /checkout/quote` y `POST /orders` recalculan precios, inventario y envío. Máximo 10 unidades por producto y 20 líneas por pedido.
+
+**Crear pedido.** Exige sesión. Valida que cada producto esté `active` y con `stock` suficiente y que la ciudad tenga tarifa activa. Descuenta el inventario de inmediato (reserva), guarda la dirección como copia y crea el pedido en `pending_payment` con un plazo de pago (`ORDER_PAYMENT_MINUTES`, 60 por defecto) y un intento de pago.
+
+**Estados del pedido.**
+
+```
+pending_payment ─(pago aprobado)→ paid ─→ preparing ─→ shipped ─→ delivered
+       │                           │          │
+       └─(vence / cliente cancela)─┴──────────┴─(equipo cancela)→ cancelled
+```
+
+- Un pago rechazado deja el pedido en `pending_payment` y el cliente puede reintentar (nuevo intento con referencia `CODIGO-n`) mientras no venza.
+- Al vencer sin pago (tarea programada) o al cancelar, el pedido pasa a `cancelled` y el inventario vuelve.
+- Si llega un pago aprobado para un pedido ya cancelado: si hay inventario se reactiva como `paid`; si no, queda `cancelled` con `needs_review=true` y aviso al equipo para reembolsar.
+- `shipped` puede llevar transportadora, número de guía y enlace de rastreo. Cada cambio crea un `order_event`, una notificación y (en `paid`, `shipped`, `delivered`, `cancelled`) un correo.
+- Cancelar un pedido pagado es solo del equipo y exige motivo; el reembolso se hace en el panel de Wompi y se anota en el pedido.
+
+**Pagos con Wompi.** Web Checkout por GET a `https://checkout.wompi.co/p/` con `public-key`, `currency=COP`, `amount-in-cents`, `reference`, `signature:integrity` y `redirect-url`. Firma: `SHA256(reference + amount_in_cents + currency + integrity_secret)` en hexadecimal, siempre en el backend. Al volver, Wompi agrega `?id=<transacción>`: el frontend pide al backend sincronizar y el backend consulta `GET /v1/transactions/{id}` con la llave privada (sandbox `https://sandbox.wompi.co/v1`, producción `https://production.wompi.co/v1`, según el prefijo de las llaves). La fuente de verdad es el evento `transaction.updated` en `POST /api/v1/payments/wompi/events`: se valida el checksum (`SHA256` de los valores de `signature.properties` en orden + `timestamp` + secreto de eventos, comparado con `X-Event-Checksum`), se aplica de forma idempotente y se responde 200. Se verifica que referencia, monto y moneda coincidan con el pago.
+
+**Proveedor simulado.** Con `PAYMENT_PROVIDER=simulated` (por defecto en desarrollo; prohibido en producción) el checkout lleva a `/pago-simulado`, donde se elige aprobar o rechazar; el backend aplica el resultado con la misma lógica que Wompi.
+
+**Envíos.** Costo según la ciudad de la dirección. Sin ciudad con tarifa activa no se puede comprar; el carrito lo avisa.
+
+**Reseñas.** Una por producto comprado (por `order_item`), solo con el pedido `delivered`. Se recalcula el promedio del producto. El equipo puede ocultarlas.
+
+**Chat con la tienda.** El cliente abre una conversación sobre un producto, un pedido o un tema general. El equipo responde desde `/admin/mensajes`. Notificación al cliente cuando responden y a los administradores cuando escribe un cliente.
+
+**Favoritos.** Aviso al bajar el precio y cuando un producto agotado vuelve a tener inventario.
+
+**Impacto ecológico.** Se mantiene el contador del inicio: unidades usadas (condición distinta de `new`) de pedidos entregados × peso de referencia de la categoría.
+
+### V2.5 API (resumen)
+
+- **Catálogo:** `GET /products` (q, category, price_min, price_max, condition, functional_status, brand, in_stock, attr_*, sort = relevance | recent | price_asc | price_desc | popular | rating), `GET /products/{id}`, `GET /products/{id}/similar`, `GET /products/{id}/reviews`, `GET /categories`, `GET /stats/impact`.
+- **Envíos y compra:** `GET /shipping/cities`, `POST /checkout/quote`, `POST /orders`, `GET /orders`, `GET /orders/{code}`, `POST /orders/{code}/pay`, `POST /orders/{code}/payments/sync`, `POST /orders/{code}/cancel`, `POST /orders/track` (código + correo, sin sesión), `POST /orders/{code}/items/{item_id}/review`.
+- **Pagos:** `POST /payments/wompi/events`, `POST /payments/simulated/{reference}`.
+- **Cuenta:** `/me/addresses` (CRUD), `/me/favorites`, `/conversations` (+ mensajes), `/notifications`.
+- **Panel:** `/admin/stats`, `/admin/products` (CRUD, fotos, publicar, archivar, inventario), `/admin/orders` (filtros, detalle, preparar, enviar, entregar, cancelar, notas), `/admin/customers`, `/admin/shipping-rates`, `/admin/conversations`, `/admin/reviews`, `/admin/categories`, `/admin/audit-logs`.
+
+### V2.6 Frontend
+
+- **Tienda:** inicio (destacados, categorías, novedades, cómo comprar, impacto), `/explorar`, `/categoria/:slug`, `/p/:id/:slug` (galería, precio y descuento, disponibilidad, cantidad, *Agregar al carrito* y *Comprar ahora*, envío por ciudad, garantía, pestañas de descripción y especificaciones, reseñas verificadas, preguntar a la tienda, similares), `/comparar` (hasta 4 productos), `/carrito`, `/checkout`, `/pedidos/:code/pago` (resultado), `/pago-simulado`, `/rastrear`.
+- **Cuenta:** `/cuenta` (perfil), `/cuenta/pedidos` y `/cuenta/pedidos/:code` (línea de tiempo, guía, calificar, escribir a la tienda), `/cuenta/direcciones`, `/cuenta/seguridad`, `/favoritos`, `/mensajes`, `/notificaciones`.
+- **Panel:** resumen de ventas, productos (lista y editor con ficha técnica y fotos), pedidos, clientes, mensajes, reseñas, tarifas de envío, categorías y auditoría.
+- **Ayuda:** cómo comprar, envíos y entregas, medios de pago, garantías, cambios y devoluciones (derecho de retracto, Ley 1480 de 2011), términos y privacidad (Ley 1581 de 2012). Botón de WhatsApp si se configura `VITE_WHATSAPP_NUMBER`.
+
+### V2.7 Configuración nueva (`backend/.env`)
+
+`PAYMENT_PROVIDER` (simulated | wompi), `WOMPI_PUBLIC_KEY`, `WOMPI_PRIVATE_KEY`, `WOMPI_INTEGRITY_SECRET`, `WOMPI_EVENTS_SECRET`, `ORDER_PAYMENT_MINUTES=60`, `STORE_NAME`, `STORE_SUPPORT_EMAIL`. En producción se exige `PAYMENT_PROVIDER=wompi` con sus cuatro llaves.
+
+### V2.8 Fases
+
+#### Fase T1 — Modelo de tienda y catálogo
+- [x] Migración: tablas nuevas, retiro del marketplace, campos de vendedor fuera de `users`.
+- [x] Productos: servicio de administración (crear, editar, fotos, publicar, archivar, inventario), catálogo público y búsqueda sin ubicación.
+- [x] Favoritos sobre productos; semilla de tienda (productos, tarifas, clientes).
+- [x] Pruebas de catálogo, búsqueda, administración de productos y favoritos.
+
+#### Fase T2 — Compra, pagos y posventa (backend)
+- [x] Direcciones, tarifas de envío, cotización y creación de pedidos con reserva de inventario.
+- [x] Pagos: Wompi (firma, consulta, eventos con checksum) y simulado; reintentos; vencimiento de pedidos.
+- [x] Estados del pedido para el equipo, línea de tiempo, notificaciones y correos; rastreo público.
+- [x] Reseñas verificadas y chat con la tienda; panel: pedidos, clientes, tarifas, mensajes, reseñas y métricas de ventas.
+- [x] Pruebas de compra, pagos (incluida la firma y el checksum con los ejemplos de la documentación), estados, reseñas y chat.
+
+#### Fase T3 — Tienda (frontend)
+- [ ] Encabezado sin «Vender», carrito, inicio, catálogo, ficha, comparador.
+- [ ] Checkout (dirección, envío, resumen, pago), resultado del pago y página de pago simulado.
+- [ ] Cuenta: pedidos con rastreo, direcciones, favoritos, mensajes, reseñas; rastreo sin sesión.
+- [ ] Páginas de ayuda y legales de tienda.
+
+#### Fase T4 — Panel de la tienda (frontend)
+- [ ] Resumen de ventas, productos con editor, pedidos con acciones, clientes, mensajes, reseñas, tarifas, categorías y auditoría.
+
+#### Fase T5 — Cierre
+- [ ] E2E (comprar de punta a punta con pago simulado, rastrear, calificar), accesibilidad, móvil, README, CI y semilla final.
+
+---
 
 ## Contenido
 
@@ -1616,3 +1738,13 @@ Quien implementa agrega aquí cada decisión que no esté en este documento o qu
 | 28/12/2026 | Modo oscuro no incluido en la v1. | Era opcional. Los tokens `.dark` y los colores de las gráficas ya están definidos, pero falta el selector y un pase visual de cada pantalla en oscuro. |
 | 28/12/2026 | Términos y privacidad son provisionales (`TODO legal`) y usan `CONTACT_EMAIL` de ejemplo en `src/lib/constants.ts`. | Los debe revisar un abogado y completar los datos del responsable del tratamiento antes de producción. |
 | 28/12/2026 | `scripts/backup.py` guarda en `backend/backups/AAAAMMDD-HHMMSS`, verifica `integrity_check` y conserva las últimas N copias. | Copia en caliente con la API de backup de SQLite; la carpeta está en `.gitignore`. |
+| 29/12/2026 | v2: la migración `tienda en linea` borra las tablas del marketplace y no se puede revertir (`downgrade` lanza error). | Era la forma limpia de pasar de un modelo a otro antes de producción; no había datos reales que conservar. |
+| 29/12/2026 | v2: el inventario se reserva al crear el pedido con un `UPDATE ... WHERE stock >= cantidad` atómico. | Evita vender dos veces la última unidad aunque dos personas paguen al tiempo. |
+| 29/12/2026 | v2: la referencia de cada intento de pago es `CODIGO-n`. | Wompi no deja reutilizar una referencia ya usada; cada reintento necesita una nueva. |
+| 29/12/2026 | v2: el checkout de Wompi incluye `expiration-time` (el vencimiento del pedido) dentro de la firma. | Así la pasarela deja de aceptar pagos de pedidos ya vencidos. |
+| 29/12/2026 | v2: un pago aprobado para un pedido cancelado lo reactiva si aún hay inventario; si no, queda `needs_review` para reembolso. | Cubre el caso de PSE u otros medios que se demoran más que el plazo del pedido. |
+| 29/12/2026 | v2: el carrito vive en el navegador; el servidor recalcula precios, inventario y envío en `/checkout/quote` y `/orders`. | Menos tablas y nada que sincronizar; el cliente nunca impone precios. |
+| 29/12/2026 | v2: la consulta `GET /transactions/{id}` de Wompi se hace con la llave privada (Bearer). | La documentación actual dice que sin llave privada responde 404. |
+| 29/12/2026 | v2: el webhook responde 401 si el checksum no coincide y 200 si la referencia no existe. | Lo primero hace que Wompi reintente un envío dañado; lo segundo evita reintentos inútiles. |
+| 29/12/2026 | v2: las reseñas muestran el nombre visible y la inicial del apellido. | Da confianza sin exponer más datos del comprador. |
+| 29/12/2026 | v2: el chat no lleva conteo por mensaje: una conversación está «sin leer» si el último mensaje es de la otra parte y es posterior a la última lectura. | Más simple y suficiente para el badge. |

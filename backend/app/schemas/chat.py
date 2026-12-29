@@ -1,18 +1,21 @@
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 from pydantic import Field
 
-from app.models.chat import MessageKind, OfferStatus
-from app.models.listing import ListingStatus
+from app.models.chat import ConversationStatus
 from app.schemas.common import CleanText, Schema
-from app.schemas.listing import CoverOut
+from app.schemas.product import CoverOut
 
 Body = Annotated[CleanText, Field(min_length=1, max_length=2000)]
 
 
 class ConversationStart(Schema):
-    listing_id: int
+    """Escribirle a la tienda sobre un producto, un pedido o algo general."""
+
+    product_id: int | None = None
+    order_code: Annotated[str, Field(max_length=16)] | None = None
+    subject: Annotated[CleanText, Field(max_length=120)] | None = None
     message: Body
 
 
@@ -20,67 +23,32 @@ class MessageIn(Schema):
     body: Body
 
 
-class OfferIn(Schema):
-    amount: Annotated[int, Field(ge=1000, le=100_000_000)]
-    message: Annotated[CleanText, Field(max_length=500)] | None = None
-
-
-class OfferOut(Schema):
-    id: int
-    listing_id: int
-    conversation_id: int
-    buyer_id: int
-    amount: int
-    status: OfferStatus
-    expires_at: datetime
-    responded_at: datetime | None
-    created_at: datetime
-
-
-class OfferCreated(Schema):
-    conversation_id: int
-    offer: OfferOut
-
-
-class PartyOut(Schema):
-    id: int
-    display_name: str
-    avatar_url: str | None
-
-
-class ConversationListing(Schema):
+class ConversationProduct(Schema):
     id: int
     slug: str
     title: str | None
     price: int | None
-    status: ListingStatus
-    is_negotiable: bool
     cover: CoverOut | None
+
+
+class ConversationCustomer(Schema):
+    id: int
+    display_name: str
+    email: str
 
 
 class ConversationSummary(Schema):
     id: int
-    role: Literal["buyer", "seller"]
-    listing: ConversationListing
-    other_party: PartyOut
+    subject: str
+    status: ConversationStatus
+    product: ConversationProduct | None
+    order_code: str | None
     last_message_preview: str
     last_message_at: datetime
-    unread_count: int
-
-
-class ConversationPermissions(Schema):
-    can_send: bool
-    can_offer: bool
-    can_reserve: bool
-    can_unreserve: bool
-    can_mark_sold: bool
-
-
-class ConversationDetail(ConversationSummary):
-    permissions: ConversationPermissions
-    pending_offer: OfferOut | None
-    reserved_for_other_party: bool
-    min_offer: int | None
+    last_message_from_staff: bool
+    unread: bool
+    customer: ConversationCustomer | None = None
+    """Solo en el panel."""
 
 
 class ConversationPage(Schema):
@@ -94,24 +62,11 @@ class ConversationPage(Schema):
 class MessageOut(Schema):
     id: int
     conversation_id: int
-    sender_id: int | None
-    kind: MessageKind
     body: str
-    offer: OfferOut | None
+    from_staff: bool
+    author_name: str
     created_at: datetime
     is_mine: bool
-
-
-class InterestedBuyer(Schema):
-    user_id: int
-    display_name: str
-    avatar_url: str | None
-    conversation_id: int
-    last_message_at: datetime
-
-
-class ReserveIn(Schema):
-    buyer_id: int | None = None
 
 
 class NotificationOut(Schema):
@@ -137,3 +92,4 @@ class NotificationPage(Schema):
 class Counters(Schema):
     unread_messages: int
     unread_notifications: int
+    cart_hint: int = 0
