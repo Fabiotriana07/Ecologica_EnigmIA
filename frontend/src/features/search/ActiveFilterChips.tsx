@@ -1,15 +1,14 @@
 import { X } from "lucide-react";
 
-import { useCity } from "@/features/browse/api";
 import { findCategory, schemaOf, useCategories } from "@/features/catalog/api";
-import type { ListingFilters } from "@/features/search/filters";
-import { CONDITION_LABELS, DELIVERY_LABELS, FUNCTIONAL_LABELS } from "@/lib/constants";
+import type { ProductFilters } from "@/features/search/filters";
+import { CONDITION_LABELS, FUNCTIONAL_LABELS } from "@/lib/constants";
 import { formatPrice } from "@/lib/format";
 
 interface Chip {
   key: string;
   label: string;
-  remove: Partial<ListingFilters>;
+  remove: Partial<ProductFilters>;
 }
 
 export function ActiveFilterChips({
@@ -17,19 +16,15 @@ export function ActiveFilterChips({
   onChange,
   onClear,
 }: {
-  filters: ListingFilters;
-  onChange: (patch: Partial<ListingFilters>) => void;
+  filters: ProductFilters;
+  onChange: (patch: Partial<ProductFilters>) => void;
   onClear: () => void;
 }) {
-  const { data: city } = useCity(filters.city_id);
   const { data: tree } = useCategories();
   const leaf = findCategory(tree, { slug: filters.category });
   const schema = schemaOf(leaf?.parent ? leaf.category : null);
 
   const chips: Chip[] = [];
-  if (filters.city_id) {
-    chips.push({ key: "city", label: city?.name ?? "Ciudad", remove: { city_id: undefined } });
-  }
   if (filters.price_min || filters.price_max) {
     const label =
       filters.price_min && filters.price_max
@@ -53,17 +48,14 @@ export function ActiveFilterChips({
       remove: { functional_status: filters.functional_status.filter((x) => x !== s) },
     });
   }
-  for (const d of filters.delivery) {
-    chips.push({
-      key: `d-${d}`,
-      label: DELIVERY_LABELS[d as keyof typeof DELIVERY_LABELS],
-      remove: { delivery: filters.delivery.filter((x) => x !== d) },
-    });
-  }
   if (filters.brand)
     chips.push({ key: "brand", label: filters.brand, remove: { brand: undefined } });
-  if (filters.negotiable)
-    chips.push({ key: "neg", label: "Negociable", remove: { negotiable: undefined } });
+  if (filters.in_stock)
+    chips.push({ key: "stock", label: "Solo disponibles", remove: { in_stock: undefined } });
+  if (filters.on_sale)
+    chips.push({ key: "sale", label: "En oferta", remove: { on_sale: undefined } });
+  if (filters.featured)
+    chips.push({ key: "feat", label: "Destacados", remove: { featured: undefined } });
   if (filters.with_warranty) {
     chips.push({ key: "war", label: "Con garantía", remove: { with_warranty: undefined } });
   }

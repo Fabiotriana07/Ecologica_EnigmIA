@@ -2,43 +2,48 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 
-import { ListingCard } from "@/features/listings/components/ListingCard";
-import type { ListingCardData } from "@/types";
+import { ProductCard } from "@/features/products/components/ProductCard";
+import type { ProductCardData } from "@/types";
 
-function card(overrides: Partial<ListingCardData> = {}): ListingCardData {
+function card(overrides: Partial<ProductCardData> = {}): ProductCardData {
   return {
     id: 7,
     slug: "nevera-samsung",
     title: "Nevera Samsung 300 L",
     price: 850_000,
-    previous_price: null,
-    is_negotiable: false,
+    compare_at_price: null,
     condition: "good",
     functional_status: "working",
-    status: "active",
+    in_stock: true,
+    stock: 5,
     cover: { sm: "/media/a-sm.webp", md: "/media/a-md.webp", width: 800, height: 600 },
     images_count: 3,
-    city: { name: "Medellín", department: "Antioquia" },
+    category: { id: 1, slug: "neveras", name: "Neveras", icon: "refrigerator" },
+    brand: "Samsung",
+    rating_avg: 0,
+    rating_count: 0,
+    is_featured: false,
+    warranty_months: 6,
     published_at: new Date().toISOString(),
-    category: { icon: "refrigerator" },
+    is_favorite: false,
     ...overrides,
   };
 }
 
-function renderCard(data: ListingCardData) {
+function renderCard(data: ProductCardData) {
   return render(
     <MemoryRouter>
-      <ListingCard listing={data} />
+      <ProductCard product={data} />
     </MemoryRouter>,
   );
 }
 
-describe("ListingCard", () => {
-  it("muestra precio, título, ciudad y enlaza al detalle", () => {
+describe("ProductCard", () => {
+  it("muestra precio, título, garantía y enlaza al detalle", () => {
     renderCard(card());
     expect(screen.getByText("$ 850.000")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Nevera Samsung 300 L" })).toBeInTheDocument();
-    expect(screen.getByText("Medellín")).toBeInTheDocument();
+    expect(screen.getByText("Garantía 6 meses")).toBeInTheDocument();
     expect(screen.getByRole("link")).toHaveAttribute("href", "/p/7/nevera-samsung");
     const img = screen.getByRole("img", { name: "Nevera Samsung 300 L" });
     expect(img).toHaveAttribute("srcset", expect.stringContaining("400w"));
@@ -58,16 +63,23 @@ describe("ListingCard", () => {
     expect(heading).toHaveClass("line-clamp-2", "break-words");
   });
 
-  it("marca la baja de precio y el estado vendido", () => {
-    renderCard(card({ previous_price: 1_000_000, status: "sold" }));
-    expect(screen.getByText("Bajó de precio")).toBeInTheDocument();
+  it("muestra el descuento contra el precio anterior", () => {
+    renderCard(card({ compare_at_price: 1_000_000 }));
+    expect(screen.getByText("−15 %")).toBeInTheDocument();
     expect(screen.getByText("$ 1.000.000")).toHaveClass("line-through");
-    expect(screen.getByText("Vendido")).toBeInTheDocument();
+  });
+
+  it("avisa cuando queda poco y cuando está agotado", () => {
+    const { unmount } = renderCard(card({ stock: 1 }));
+    expect(screen.getByText("¡Última unidad!")).toBeInTheDocument();
+    unmount();
+    renderCard(card({ stock: 0, in_stock: false }));
+    expect(screen.getByText("Agotado")).toBeInTheDocument();
   });
 
   it("sin precio ni título no se rompe", () => {
     renderCard(card({ price: null, title: null }));
     expect(screen.getByText("Sin precio")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Publicación sin título" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Producto" })).toBeInTheDocument();
   });
 });

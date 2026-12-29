@@ -114,16 +114,22 @@ pending_payment ─(pago aprobado)→ paid ─→ preparing ─→ shipped ─�
 - [x] Pruebas de compra, pagos (incluida la firma y el checksum con los ejemplos de la documentación), estados, reseñas y chat.
 
 #### Fase T3 — Tienda (frontend)
-- [ ] Encabezado sin «Vender», carrito, inicio, catálogo, ficha, comparador.
-- [ ] Checkout (dirección, envío, resumen, pago), resultado del pago y página de pago simulado.
-- [ ] Cuenta: pedidos con rastreo, direcciones, favoritos, mensajes, reseñas; rastreo sin sesión.
-- [ ] Páginas de ayuda y legales de tienda.
+- [x] Encabezado sin «Vender», carrito, inicio, catálogo, ficha, comparador.
+- [x] Checkout (dirección, envío, resumen, pago), resultado del pago y página de pago simulado.
+- [x] Cuenta: pedidos con rastreo, direcciones, favoritos, mensajes, reseñas; rastreo sin sesión.
+- [x] Páginas de ayuda y legales de tienda.
 
 #### Fase T4 — Panel de la tienda (frontend)
-- [ ] Resumen de ventas, productos con editor, pedidos con acciones, clientes, mensajes, reseñas, tarifas, categorías y auditoría.
+- [x] Resumen de ventas, productos con editor, pedidos con acciones, clientes, mensajes, reseñas, tarifas, categorías y auditoría.
+
+#### Fase T4b — Diseño de gran tienda
+- [x] Barra de promociones, encabezado en dos filas con menú grande de categorías (panel lateral en el celular) y accesos a Ofertas y Rastrear pedido.
+- [x] Banners del inicio administrables (`banners`: imagen 1920 × 640, texto y botón opcionales, enlace interno o https, orden, fechas) y carrusel accesible (pausa, puntos, flechas, sin movimiento automático con «reducir movimiento»).
+- [x] Ofertas: filtro `on_sale`, orden `discount`, página `/ofertas`, carrusel en el inicio y «Ahorras $X» en las tarjetas.
+- [x] Pie de página completo y boletín (`newsletter_subscribers`, con aceptación expresa; panel con búsqueda, borrado y CSV).
 
 #### Fase T5 — Cierre
-- [ ] E2E (comprar de punta a punta con pago simulado, rastrear, calificar), accesibilidad, móvil, README, CI y semilla final.
+- [x] E2E (comprar de punta a punta con pago simulado, rastrear, calificar), accesibilidad, móvil, README, CI y semilla final.
 
 ---
 
@@ -1748,3 +1754,12 @@ Quien implementa agrega aquí cada decisión que no esté en este documento o qu
 | 29/12/2026 | v2: el webhook responde 401 si el checksum no coincide y 200 si la referencia no existe. | Lo primero hace que Wompi reintente un envío dañado; lo segundo evita reintentos inútiles. |
 | 29/12/2026 | v2: las reseñas muestran el nombre visible y la inicial del apellido. | Da confianza sin exponer más datos del comprador. |
 | 29/12/2026 | v2: el chat no lleva conteo por mensaje: una conversación está «sin leer» si el último mensaje es de la otra parte y es posterior a la última lectura. | Más simple y suficiente para el badge. |
+| 29/12/2026 | v2: de la tienda de referencia (challenger.com.co) solo se toman ideas de estructura: árbol de categorías, ficha con pestañas (descripción, especificaciones, garantía), comparador, WhatsApp y páginas de políticas. No se copian fotos, textos ni marca. | Su sitio prohíbe la reproducción de contenido sin autorización; las fotos y fichas oficiales las debe entregar cada fabricante o distribuidor. |
+| 29/12/2026 | v2: comprar no exige correo verificado. | En una tienda la verificación frena la compra sin aportar seguridad: el pago lo valida la pasarela y los avisos del pedido llegan al correo de la cuenta. |
+| 29/12/2026 | v2: el carrito guarda solo `product_id` y cantidad en `localStorage` (`eco-cart-v1`); títulos, fotos y precios salen siempre de `/checkout/quote`. | Un precio viejo guardado en el navegador nunca llega al pedido. |
+| 29/12/2026 | v2: la ayuda para el redimensionado de fotos vive en `lib/image-resize.ts` (la usan el editor de productos y el avatar). | Dejó de ser parte del asistente de publicación, que ya no existe. |
+| 29/12/2026 | v2: el botón de WhatsApp solo aparece si existe `VITE_WHATSAPP_NUMBER`; en el celular sube por encima de la barra de compra de la ficha. | Sin número configurado no hay un enlace roto; en la ficha no tapa el botón «Agregar». |
+| 29/12/2026 | v2: se pidió que la tienda fuera «exactamente igual» a la de Challenger; no se copia su marca, logo, colores, fotos, textos ni diseño. Se adopta la estructura común de las grandes tiendas (promociones, menú de categorías, banner rotativo, carruseles de ofertas, pie completo) con identidad propia. | Copiarla haría pasar la tienda por la oficial de otra empresa (confusión del consumidor, competencia desleal y derechos de autor). La identidad se cambia fácil si la empresa entrega su marca. |
+| 29/12/2026 | v2: los banners se dibujan con texto HTML sobre la imagen (opcional) en vez de imágenes con el texto incrustado. | Se leen con lector de pantalla, se traducen y se editan sin diseñador; quien tenga piezas gráficas listas puede apagar el texto. |
+| 29/12/2026 | v2: el boletín no envía correos desde la app; se exporta en CSV y la persona se retira pidiéndolo (se borra en el panel). | Evita montar envío masivo y gestión de rebotes; la herramienta de correo de la tienda ya trae baja con un clic. |
+| 29/12/2026 | v2: suscribirse con un correo ya inscrito responde igual que uno nuevo. | No revela qué correos están en la lista. |

@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { ListingCard } from "@/features/listings/components/ListingCard";
+import { ProductCard } from "@/features/products/components/ProductCard";
 import { cn } from "@/lib/utils";
-import type { ListingCardData } from "@/types";
+import type { ProductCardData } from "@/types";
 
 export const GRID_CLASSES =
   "grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-6";
 
-export function ListingCardSkeleton() {
+export function ProductCardSkeleton() {
   return (
     <div className="overflow-hidden rounded-lg border bg-card" aria-hidden="true">
       <Skeleton className="aspect-[4/3] rounded-none" />
@@ -22,7 +22,7 @@ export function ListingCardSkeleton() {
   );
 }
 
-export function ListingGrid({
+export function ProductGrid({
   items,
   loading,
   skeletons = 8,
@@ -30,22 +30,18 @@ export function ListingGrid({
   renderAction,
   dimmed,
 }: {
-  items: ListingCardData[] | undefined;
+  items: ProductCardData[] | undefined;
   loading?: boolean;
   skeletons?: number;
   className?: string;
-  renderAction?: (item: ListingCardData) => ReactNode;
+  renderAction?: (item: ProductCardData) => ReactNode;
   dimmed?: boolean;
 }) {
   if (loading && !items?.length) {
     return (
-      <div
-        className={cn(GRID_CLASSES, className)}
-        role="status"
-        aria-label="Cargando publicaciones"
-      >
+      <div className={cn(GRID_CLASSES, className)} role="status" aria-label="Cargando productos">
         {Array.from({ length: skeletons }).map((_, i) => (
-          <ListingCardSkeleton key={i} />
+          <ProductCardSkeleton key={i} />
         ))}
       </div>
     );
@@ -61,8 +57,8 @@ export function ListingGrid({
     >
       {items?.map((item, index) => (
         <li key={item.id} className="flex">
-          <ListingCard
-            listing={item}
+          <ProductCard
+            product={item}
             className="w-full"
             priority={index < 4}
             action={renderAction?.(item)}

@@ -68,8 +68,6 @@ export const profileSchema = z.object({
     .refine((v) => !v || v.replace(/\D/g, "").length >= 10, {
       message: "Ingresa un número de celular válido, por ejemplo 300 123 4567.",
     }),
-  show_whatsapp: z.boolean(),
-  bio: z.string().max(300, "Máximo 300 caracteres."),
 });
 
 export type LoginValues = z.infer<typeof loginSchema>;

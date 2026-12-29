@@ -8,12 +8,12 @@ import { errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 export function FavoriteButton({
-  listingId,
+  productId,
   isFavorite,
   variant = "overlay",
   className,
 }: {
-  listingId: number;
+  productId: number;
   isFavorite: boolean;
   variant?: "overlay" | "inline";
   className?: string;
@@ -27,12 +27,12 @@ export function FavoriteButton({
     e.preventDefault();
     e.stopPropagation();
     if (status !== "authenticated") {
-      setPendingFavorite(listingId);
+      setPendingFavorite(productId);
       navigate(`/ingresar?next=${encodeURIComponent(location.pathname + location.search)}`);
       return;
     }
     toggle.mutate(
-      { id: listingId, value: !isFavorite },
+      { id: productId, value: !isFavorite },
       {
         onSuccess: () => {
           if (!isFavorite) toast.success("Guardado en favoritos");

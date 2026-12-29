@@ -12,7 +12,7 @@ export default function PrivacyPage() {
       <ContentHeader
         title="Política de privacidad"
         lead="Qué datos personales recogemos, para qué los usamos y cómo puedes controlarlos."
-        updated="28 de diciembre de 2026"
+        updated="29 de diciembre de 2026"
       />
       <DraftNotice />
 
@@ -35,46 +35,46 @@ export default function PrivacyPage() {
             contraseña se guarda cifrada con un algoritmo de una sola vía; nadie puede leerla.
           </li>
           <li>
-            <strong>En tu perfil (opcional):</strong> ciudad, teléfono, foto y una descripción
-            corta.
+            <strong>Para entregarte tus compras:</strong> direcciones de entrega, nombre de quien
+            recibe y celular de contacto.
           </li>
           <li>
-            <strong>Al usar el sitio:</strong> tus publicaciones y sus fotos, mensajes, ofertas,
-            favoritos, ventas, reseñas y reportes.
+            <strong>Al comprar:</strong> tus pedidos y el resultado de cada pago (aprobado o no y el
+            tipo de medio). Los datos de tu tarjeta o cuenta los procesa Wompi; nosotros no los
+            vemos ni los guardamos.
+          </li>
+          <li>
+            <strong>Al usar el sitio:</strong> favoritos, mensajes con la tienda, opiniones y
+            notificaciones. La foto de perfil es opcional.
           </li>
           <li>
             <strong>Datos técnicos:</strong> dirección IP y fechas de acceso, para seguridad y para
             limitar abusos.
           </li>
         </ul>
-        <p>
-          A las fotos que subes les quitamos los metadatos (EXIF), incluida la ubicación GPS que
-          guardan muchos celulares.
-        </p>
 
         <h2>3. Para qué los usamos</h2>
         <ul>
           <li>Crear y proteger tu cuenta, e iniciar sesión.</li>
-          <li>Mostrar tus publicaciones y permitir que te contacten.</li>
-          <li>Enviarte notificaciones y correos sobre tu cuenta y tus conversaciones.</li>
-          <li>Calcular la reputación y el impacto ecológico que se ve en los perfiles.</li>
-          <li>Moderar contenido, prevenir fraudes y atender reportes.</li>
+          <li>Procesar tus pedidos, pagos, envíos, garantías y devoluciones.</li>
+          <li>Enviarte correos y notificaciones sobre tus pedidos y tus mensajes con la tienda.</li>
+          <li>Responder tus preguntas, peticiones, quejas y reclamos.</li>
+          <li>Prevenir fraudes y cumplir obligaciones legales y contables.</li>
         </ul>
         <p>No vendemos tus datos ni los usamos para publicidad de terceros.</p>
 
         <h2>4. Qué es público</h2>
         <p>
-          Cualquiera puede ver tu nombre visible, ciudad, foto de perfil, fecha de registro, tus
-          publicaciones activas y las reseñas que recibes. Tu teléfono solo se usa si activas el
-          contacto por WhatsApp en tu perfil: entonces aparece un botón para escribirte en tus
-          publicaciones.<strong>Tu correo nunca se muestra.</strong>
+          Solo las opiniones que publicas sobre productos, con tu nombre visible y la inicial de tu
+          apellido. <strong>Tu correo, tu teléfono y tus direcciones nunca se muestran.</strong>
         </p>
 
         <h2>5. Con quién los compartimos</h2>
         <p>
-          Solo con proveedores que necesitamos para operar el sitio (alojamiento y envío de
-          correos), bajo acuerdos de confidencialidad, y con autoridades cuando una ley o una orden
-          judicial lo exija.
+          Con la pasarela de pagos (Wompi) para procesar el pago, con la transportadora el nombre,
+          celular y dirección necesarios para la entrega, con proveedores que necesitamos para
+          operar el sitio (alojamiento y correos) bajo acuerdos de confidencialidad, y con
+          autoridades cuando una ley o una orden judicial lo exija.
         </p>
 
         <h2>6. Cookies</h2>
@@ -86,9 +86,8 @@ export default function PrivacyPage() {
         <h2>7. Cuánto tiempo los guardamos</h2>
         <p>
           Mientras tengas la cuenta activa. Si la eliminas, borramos tus datos personales (nombre,
-          correo, teléfono, foto) y ocultamos tus publicaciones. Conservamos de forma anónima las
-          ventas y reseñas ya registradas para no alterar la reputación de otras personas, y lo
-          mínimo que exija la ley.
+          correo, teléfono, foto y direcciones). Los pedidos y facturas se conservan el tiempo que
+          exige la ley contable y tributaria.
         </p>
 
         <h2>8. Tus derechos</h2>

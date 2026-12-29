@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { KeyRound, ShoppingBag, Store, UserRound } from "lucide-react";
+import { KeyRound, MapPin, Package, UserRound } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
 
 import { cn } from "@/lib/utils";
@@ -12,10 +12,10 @@ export interface AccountNavItem {
 }
 
 const ACCOUNT_NAV: AccountNavItem[] = [
+  { to: "/cuenta/pedidos", label: "Mis pedidos", icon: Package },
+  { to: "/cuenta/direcciones", label: "Direcciones", icon: MapPin },
   { to: "/cuenta", label: "Perfil", icon: UserRound, end: true },
   { to: "/cuenta/seguridad", label: "Seguridad", icon: KeyRound },
-  { to: "/cuenta/compras", label: "Compras", icon: ShoppingBag },
-  { to: "/cuenta/ventas", label: "Ventas", icon: Store },
 ];
 
 export function AccountLayout() {

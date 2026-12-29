@@ -1,14 +1,24 @@
 import type { LucideIcon } from "lucide-react";
-import { Ban, Compass, FileText, LockKeyhole, ShieldCheck } from "lucide-react";
+import {
+  Compass,
+  CreditCard,
+  FileText,
+  LockKeyhole,
+  RotateCcw,
+  ShieldCheck,
+  Truck,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { NavLink, Outlet } from "react-router";
 
 import { cn } from "@/lib/utils";
 
 const NAV: { to: string; label: string; icon: LucideIcon }[] = [
-  { to: "/ayuda/como-funciona", label: "Cómo funciona", icon: Compass },
-  { to: "/ayuda/seguridad", label: "Consejos de seguridad", icon: ShieldCheck },
-  { to: "/ayuda/prohibidos", label: "Artículos prohibidos", icon: Ban },
+  { to: "/ayuda/como-comprar", label: "Cómo comprar", icon: Compass },
+  { to: "/ayuda/envios", label: "Envíos y entregas", icon: Truck },
+  { to: "/ayuda/pagos", label: "Medios de pago", icon: CreditCard },
+  { to: "/ayuda/garantias", label: "Garantías", icon: ShieldCheck },
+  { to: "/ayuda/devoluciones", label: "Cambios y devoluciones", icon: RotateCcw },
   { to: "/terminos", label: "Términos y condiciones", icon: FileText },
   { to: "/privacidad", label: "Política de privacidad", icon: LockKeyhole },
 ];

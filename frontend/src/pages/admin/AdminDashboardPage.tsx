@@ -1,4 +1,14 @@
-import { Flag, Leaf, Package, ShoppingBag, UserPlus, Users } from "lucide-react";
+import {
+  AlertTriangle,
+  Banknote,
+  CalendarDays,
+  MessageCircle,
+  Package,
+  PackageX,
+  ReceiptText,
+  Truck,
+  UserPlus,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import {
@@ -23,7 +33,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAdminStats } from "@/features/admin/api";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatPrice } from "@/lib/format";
+import { adminProductPath } from "@/lib/paths";
 import { cn } from "@/lib/utils";
 
 const MARK = "var(--chart-1)";
@@ -34,12 +45,14 @@ function StatTile({
   icon: Icon,
   label,
   value,
+  hint,
   to,
   emphasis,
 }: {
-  icon: typeof Users;
+  icon: typeof Banknote;
   label: string;
   value: string;
+  hint?: string;
   to?: string;
   emphasis?: boolean;
 }) {
@@ -48,9 +61,12 @@ function StatTile({
       <span className="flex items-center gap-2 text-sm text-muted-foreground">
         <Icon className="size-4" aria-hidden="true" /> {label}
       </span>
-      <span className={cn("mt-2 block text-3xl font-semibold", emphasis && "text-destructive")}>
+      <span
+        className={cn("mt-2 block text-2xl font-semibold tabular", emphasis && "text-destructive")}
+      >
         {value}
       </span>
+      {hint ? <span className="mt-0.5 block text-xs text-muted-foreground">{hint}</span> : null}
     </>
   );
   const cls = "block rounded-xl border bg-card p-4 shadow-(--shadow-card)";
@@ -72,7 +88,7 @@ function ChartCard({
   title: string;
   description: string;
   children: ReactNode;
-  table: { headers: [string, string]; rows: [string, number][] };
+  table: { headers: [string, string]; rows: [string, string][] };
 }) {
   const [asTable, setAsTable] = useState(false);
   return (
@@ -104,7 +120,7 @@ function ChartCard({
               {table.rows.map(([k, v]) => (
                 <TableRow key={k}>
                   <TableCell>{k}</TableCell>
-                  <TableCell className="text-right tabular">{formatNumber(v)}</TableCell>
+                  <TableCell className="text-right tabular">{v}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -117,14 +133,28 @@ function ChartCard({
   );
 }
 
-function ChartTooltip({ active, payload, label }: TooltipContentProps<number, string>) {
+function MoneyTooltip({ active, payload, label }: TooltipContentProps<number, string>) {
+  if (!active || !payload?.length) return null;
+  const row = payload[0]?.payload as { revenue: number; orders: number } | undefined;
+  return (
+    <div className="rounded-lg border bg-popover px-3 py-2 text-sm shadow-(--shadow-float)">
+      <p className="text-muted-foreground">{label}</p>
+      <p className="font-semibold tabular">{formatPrice(row?.revenue ?? 0)}</p>
+      <p className="text-xs text-muted-foreground">
+        {formatNumber(row?.orders ?? 0)} {row?.orders === 1 ? "pedido" : "pedidos"}
+      </p>
+    </div>
+  );
+}
+
+function UnitsTooltip({ active, payload, label }: TooltipContentProps<number, string>) {
   if (!active || !payload?.length) return null;
   const value = Number(payload[0]?.value ?? 0);
   return (
     <div className="rounded-lg border bg-popover px-3 py-2 text-sm shadow-(--shadow-float)">
       <p className="text-muted-foreground">{label}</p>
       <p className="font-semibold">
-        {formatNumber(value)} {value === 1 ? "publicación" : "publicaciones"}
+        {formatNumber(value)} {value === 1 ? "unidad" : "unidades"}
       </p>
     </div>
   );
@@ -134,6 +164,11 @@ const shortDay = (iso: string) =>
   new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", timeZone: "UTC" }).format(
     new Date(`${iso}T00:00:00Z`),
   );
+
+const compactMoney = (value: number) =>
+  value >= 1_000_000
+    ? `$${formatNumber(Math.round(value / 100_000) / 10)} M`
+    : `$${formatNumber(Math.round(value / 1000))} mil`;
 
 export default function AdminDashboardPage() {
   const { data, isPending, isError, refetch } = useAdminStats();
@@ -146,60 +181,99 @@ export default function AdminDashboardPage() {
   }
   if (isError) return <ErrorState onRetry={() => refetch()} />;
 
-  const perDay = data.listings_per_day.map((d) => ({ label: shortDay(d.day), count: d.count }));
-  const byCategory = data.active_by_category;
+  const perDay = data.revenue_per_day.map((d) => ({
+    label: shortDay(d.day),
+    revenue: d.revenue,
+    orders: d.orders,
+  }));
+  const byCategory = data.units_by_category;
 
   return (
     <div className="space-y-6">
+      <title>Resumen · Panel</title>
       <div>
         <h1 className="text-2xl font-bold md:text-3xl">Resumen</h1>
-        <p className="mt-1 text-muted-foreground">Cómo va la comunidad en los últimos días.</p>
+        <p className="mt-1 text-muted-foreground">Cómo van las ventas y qué hay por atender.</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      {data.needs_review ? (
+        <Link
+          to="/admin/pedidos?revisar=1"
+          className="flex items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive"
+        >
+          <AlertTriangle className="size-4" aria-hidden="true" />
+          {data.needs_review === 1
+            ? "1 pedido necesita revisión (pago o reembolso)."
+            : `${data.needs_review} pedidos necesitan revisión (pagos o reembolsos).`}
+        </Link>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile icon={Banknote} label="Ventas hoy" value={formatPrice(data.revenue_today)} />
+        <StatTile icon={CalendarDays} label="Últimos 7 días" value={formatPrice(data.revenue_7d)} />
         <StatTile
-          icon={Users}
-          label="Usuarios"
-          value={formatNumber(data.users_total)}
-          to="/admin/usuarios"
+          icon={ReceiptText}
+          label="Últimos 30 días"
+          value={formatPrice(data.revenue_30d)}
+          hint={`${formatNumber(data.orders_30d)} pedidos · ticket ${formatPrice(data.average_ticket_30d)}`}
         />
-        <StatTile icon={UserPlus} label="Nuevos (7 días)" value={formatNumber(data.users_new_7d)} />
+        <StatTile
+          icon={UserPlus}
+          label="Clientes nuevos (7 días)"
+          value={formatNumber(data.customers_new_7d)}
+          hint={`${formatNumber(data.customers_total)} en total`}
+          to="/admin/clientes"
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
           icon={Package}
-          label="Publicaciones activas"
-          value={formatNumber(data.listings_active)}
-          to="/admin/publicaciones"
+          label="Por alistar"
+          value={formatNumber(data.to_prepare)}
+          to="/admin/pedidos?estado=paid"
+          emphasis={data.to_prepare > 0}
         />
         <StatTile
-          icon={ShoppingBag}
-          label="Ventas (30 días)"
-          value={formatNumber(data.sales_30d)}
+          icon={Truck}
+          label="Por enviar"
+          value={formatNumber(data.to_ship)}
+          to="/admin/pedidos?estado=preparing"
         />
         <StatTile
-          icon={Flag}
-          label="Reportes abiertos"
-          value={formatNumber(data.reports_open)}
-          to="/admin/reportes"
-          emphasis={data.reports_open > 0}
+          icon={MessageCircle}
+          label="Mensajes sin responder"
+          value={formatNumber(data.unread_messages)}
+          to="/admin/mensajes"
+          emphasis={data.unread_messages > 0}
         />
-        <StatTile icon={Leaf} label="Kg reutilizados" value={formatNumber(data.kg_reused)} />
+        <StatTile
+          icon={PackageX}
+          label="Agotados"
+          value={formatNumber(data.out_of_stock)}
+          hint={`${formatNumber(data.products_active)} productos a la venta`}
+          to="/admin/productos?bajo=1"
+        />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2 xl:items-start">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start">
         <ChartCard
-          title="Publicaciones nuevas por día"
-          description="Últimos 30 días"
-          table={{ headers: ["Día", "Publicaciones"], rows: perDay.map((d) => [d.label, d.count]) }}
+          title="Ventas por día"
+          description="Pedidos pagados, últimos 30 días"
+          table={{
+            headers: ["Día", "Ventas"],
+            rows: perDay.map((d) => [d.label, `${formatPrice(d.revenue)} (${d.orders})`]),
+          }}
         >
           <div
             className="h-64"
             role="img"
-            aria-label={`Publicaciones nuevas por día; total ${formatNumber(perDay.reduce((a, d) => a + d.count, 0))} en 30 días`}
+            aria-label={`Ventas por día; total ${formatPrice(data.revenue_30d)} en 30 días`}
           >
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={perDay}
-                margin={{ top: 8, right: 4, bottom: 0, left: -18 }}
+                margin={{ top: 8, right: 4, bottom: 0, left: 4 }}
                 barCategoryGap={2}
               >
                 <CartesianGrid vertical={false} stroke={GRID} strokeWidth={1} />
@@ -211,18 +285,18 @@ export default function AdminDashboardPage() {
                   interval={6}
                 />
                 <YAxis
-                  allowDecimals={false}
                   tick={AXIS_TEXT}
                   tickLine={false}
                   axisLine={false}
-                  width={44}
+                  width={64}
+                  tickFormatter={(v: number) => (v ? compactMoney(v) : "0")}
                 />
                 <Tooltip
-                  content={(p) => <ChartTooltip {...(p as TooltipContentProps<number, string>)} />}
+                  content={(p) => <MoneyTooltip {...(p as TooltipContentProps<number, string>)} />}
                   cursor={{ fill: "var(--muted)", opacity: 0.6 }}
                 />
                 <Bar
-                  dataKey="count"
+                  dataKey="revenue"
                   fill={MARK}
                   radius={[4, 4, 0, 0]}
                   maxBarSize={24}
@@ -234,18 +308,18 @@ export default function AdminDashboardPage() {
         </ChartCard>
 
         <ChartCard
-          title="Publicaciones activas por categoría"
-          description="Agrupadas por grupo de categoría"
+          title="Unidades vendidas por categoría"
+          description="Últimos 30 días"
           table={{
-            headers: ["Categoría", "Activas"],
-            rows: byCategory.map((c) => [c.category, c.count]),
+            headers: ["Categoría", "Unidades"],
+            rows: byCategory.map((c) => [c.category, formatNumber(c.units)]),
           }}
         >
           {byCategory.length ? (
             <div
               style={{ height: Math.max(160, byCategory.length * 34) }}
               role="img"
-              aria-label="Publicaciones activas por categoría"
+              aria-label="Unidades vendidas por categoría"
             >
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
@@ -262,23 +336,23 @@ export default function AdminDashboardPage() {
                     tick={AXIS_TEXT}
                     tickLine={false}
                     axisLine={false}
-                    width={150}
+                    width={140}
                   />
                   <Tooltip
                     content={(p) => (
-                      <ChartTooltip {...(p as TooltipContentProps<number, string>)} />
+                      <UnitsTooltip {...(p as TooltipContentProps<number, string>)} />
                     )}
                     cursor={{ fill: "var(--muted)", opacity: 0.6 }}
                   />
                   <Bar
-                    dataKey="count"
+                    dataKey="units"
                     fill={MARK}
                     radius={[0, 4, 4, 0]}
                     maxBarSize={24}
                     isAnimationActive={false}
                   >
                     <LabelList
-                      dataKey="count"
+                      dataKey="units"
                       position="right"
                       style={{ fill: "var(--foreground)", fontSize: 12, fontWeight: 600 }}
                     />
@@ -288,11 +362,34 @@ export default function AdminDashboardPage() {
             </div>
           ) : (
             <p className="py-10 text-center text-sm text-muted-foreground">
-              No hay publicaciones activas.
+              Aún no hay ventas este mes.
             </p>
           )}
         </ChartCard>
       </div>
+
+      {data.low_stock.length ? (
+        <section className="rounded-xl border bg-card p-5 shadow-(--shadow-card)">
+          <h2 className="font-sans text-base font-semibold tracking-normal">Poco inventario</h2>
+          <ul className="mt-3 divide-y">
+            {data.low_stock.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <Link to={adminProductPath(p.id)} className="truncate hover:underline">
+                  {p.title ?? "Producto sin nombre"}
+                </Link>
+                <span
+                  className={cn(
+                    "shrink-0 font-semibold tabular",
+                    p.stock === 0 && "text-destructive",
+                  )}
+                >
+                  {p.stock === 0 ? "Agotado" : `${p.stock} en inventario`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

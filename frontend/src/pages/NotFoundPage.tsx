@@ -11,11 +11,11 @@ export default function NotFoundPage() {
       <EmptyState
         icon={Compass}
         title="No encontramos esta página"
-        description="Puede que el enlace esté mal escrito o que la publicación ya no exista."
+        description="Puede que el enlace esté mal escrito o que el producto ya no esté disponible."
         action={
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild>
-              <Link to="/explorar">Explorar publicaciones</Link>
+              <Link to="/explorar">Ver productos</Link>
             </Button>
             <Button asChild variant="outline">
               <Link to="/">Ir al inicio</Link>

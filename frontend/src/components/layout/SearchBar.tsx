@@ -67,7 +67,7 @@ export function SearchBar({
   return (
     <form role="search" onSubmit={onSubmit} className={cn("relative w-full", className)}>
       <label htmlFor={inputId} className="sr-only">
-        Buscar publicaciones
+        Buscar productos
       </label>
       <Search
         className={cn(

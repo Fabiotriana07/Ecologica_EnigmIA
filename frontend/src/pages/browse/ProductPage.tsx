@@ -1,25 +1,20 @@
 import {
-  AlertTriangle,
-  Calendar,
-  Clock,
-  Eye,
-  HandCoins,
-  Heart,
-  MapPin,
+  ArrowLeftRight,
+  BadgeCheck,
   MessageCircle,
-  Pencil,
-  ShieldCheck,
+  PackageCheck,
+  RotateCcw,
   Share2,
-  ShieldAlert,
-  Smartphone,
-  Store,
+  ShieldCheck,
+  ShoppingCart,
   Truck,
 } from "lucide-react";
-import type { ReactNode } from "react";
 import { Fragment, useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 
+import { RatingStars } from "@/components/common/RatingStars";
+import { QuantityStepper } from "@/components/common/QuantityStepper";
 import { ErrorState, FullPageSpinner } from "@/components/common/States";
 import {
   Breadcrumb,
@@ -30,213 +25,352 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/features/auth/auth-context";
-import { useListing, useSimilar } from "@/features/browse/api";
-import { ContactDialog, OfferDialog } from "@/features/chat/components/ChatDialogs";
 import {
-  ConditionBadge,
-  FunctionalBadge,
-  HighlightBadge,
-  StatusBadge,
-} from "@/features/listings/components/badges";
-import { Gallery } from "@/features/listings/components/Gallery";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cart } from "@/features/cart/cart";
+import { AskStoreDialog } from "@/features/chat/components/AskStoreDialog";
 import { FavoriteButton } from "@/features/favorites/FavoriteButton";
 import { renderFavorite } from "@/features/favorites/favorite-action";
-import { ListingGrid } from "@/features/listings/components/ListingGrid";
-import { SellerCard } from "@/features/listings/components/SellerCard";
-import { ReportButton } from "@/features/reports/ReportDialog";
-import { MarkSoldDialog } from "@/features/sales/MarkSoldDialog";
+import { useProduct, useProductReviews, useSimilar } from "@/features/products/api";
+import { ConditionBadge, FunctionalBadge, StockBadge } from "@/features/products/components/badges";
+import { Gallery } from "@/features/products/components/Gallery";
+import { ProductGrid } from "@/features/products/components/ProductGrid";
+import { compareList, useCompareIds } from "@/features/products/compare";
+import { useShippingCities } from "@/features/shop/api";
 import { ApiError } from "@/lib/api";
-import { DELIVERY_LABELS, type DeliveryOption } from "@/lib/constants";
-import { formatDate, formatNumber, formatPrice, formatRelative } from "@/lib/format";
-import { editListingPath, listingPath } from "@/lib/paths";
+import { CONDITION_DESCRIPTIONS, type Condition } from "@/lib/constants";
+import { discountPercent, formatDate, formatNumber, formatPrice } from "@/lib/format";
+import { productPath } from "@/lib/paths";
 import { cn } from "@/lib/utils";
 import NotFoundPage from "@/pages/NotFoundPage";
-import type { ListingDetail } from "@/types";
+import type { ProductDetail } from "@/types";
 
-const SAFETY_TIPS = [
-  "Revisa el aparato conectado y funcionando antes de pagar.",
-  "Encuéntrate en un lugar público y de día, o pide que te lo muestren en video.",
-  "Nunca hagas pagos por adelantado ni compartas códigos de verificación.",
-  "Desconfía de precios demasiado bajos o de quien tenga mucha prisa.",
-];
-
-function StatusBanner({ listing }: { listing: ListingDetail }) {
-  const config: Partial<Record<string, { tone: string; text: ReactNode }>> = {
-    reserved: {
-      tone: "bg-cond-fair-bg text-cond-fair-fg",
-      text: "Está reservado para otra persona. Aún puedes escribirle por si la venta no se concreta.",
-    },
-    sold: {
-      tone: "bg-cond-good-bg text-cond-good-fg",
-      text: `Se vendió${listing.sold_at ? ` el ${formatDate(listing.sold_at)}` : ""}. ¡Mira otras opciones parecidas abajo!`,
-    },
-    paused: {
-      tone: "bg-muted text-muted-foreground",
-      text: "Pausaste esta publicación: no aparece en las búsquedas.",
-    },
-    expired: {
-      tone: "bg-muted text-muted-foreground",
-      text: "Esta publicación venció. Renuévala desde «Mis publicaciones».",
-    },
-    draft: { tone: "bg-muted text-muted-foreground", text: "Es un borrador: solo tú lo ves." },
-    hidden: {
-      tone: "bg-destructive/10 text-destructive",
-      text: `Oculta por moderación${listing.hidden_reason ? `: ${listing.hidden_reason}` : "."}`,
-    },
-  };
-  const c = config[listing.status];
-  if (!c) return null;
-  return (
-    <div
-      role="status"
-      className={cn(
-        "mb-5 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm font-medium",
-        c.tone,
-      )}
-    >
-      <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      {c.text}
-    </div>
-  );
-}
-
-function share(listing: ListingDetail) {
-  const url = `${window.location.origin}${listingPath(listing)}`;
-  const title = listing.title ?? "Publicación en Ecológica";
+function share(product: ProductDetail) {
+  const url = window.location.origin + productPath(product);
   if (navigator.share) {
-    navigator.share({ title, url }).catch(() => undefined);
-    return;
+    navigator.share({ title: product.title ?? "", url }).catch(() => undefined);
+  } else {
+    void navigator.clipboard.writeText(url).then(() => toast.success("Enlace copiado"));
   }
-  navigator.clipboard
-    .writeText(url)
-    .then(() => toast.success("Enlace copiado"))
-    .catch(() => toast.error("No pudimos copiar el enlace"));
 }
 
-function Actions({ listing, compact = false }: { listing: ListingDetail; compact?: boolean }) {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const { status } = useAuth();
-  const [selling, setSelling] = useState(false);
-  if (listing.is_owner) {
-    const sellable = ["active", "reserved", "paused"].includes(listing.status);
-    return (
-      <div className={compact ? "flex gap-2" : "flex flex-col gap-2"}>
-        {listing.permissions.can_edit ? (
-          <Button asChild size="lg">
-            <Link to={editListingPath(listing.id, 2)}>
-              <Pencil aria-hidden="true" /> {compact ? "Editar" : "Editar publicación"}
-            </Link>
-          </Button>
-        ) : null}
-        {sellable && !compact ? (
-          <Button size="lg" variant="secondary" onClick={() => setSelling(true)}>
-            <Store aria-hidden="true" /> Marcar como vendida
-          </Button>
-        ) : null}
-        {selling ? (
-          <MarkSoldDialog
-            open
-            onOpenChange={(open) => !open && setSelling(false)}
-            listingId={listing.id}
-            listingTitle={listing.title ?? ""}
-            price={listing.price}
-          />
-        ) : null}
-        {!compact ? (
-          <Button asChild variant="outline" size="lg">
-            <Link to="/mis-publicaciones">Ir a mis publicaciones</Link>
-          </Button>
-        ) : null}
-      </div>
-    );
-  }
-  const next = encodeURIComponent(location.pathname);
-  const { permissions } = listing;
-  if (!permissions.can_contact) return null;
-
-  if (status !== "authenticated") {
-    return (
-      <div className="flex flex-col gap-2">
-        <Button asChild size="lg">
-          <Link to={`/ingresar?next=${next}`}>
-            <MessageCircle aria-hidden="true" /> {compact ? "Contactar" : "Ingresa para contactar"}
-          </Link>
-        </Button>
-      </div>
-    );
-  }
-
-  const minOffer = listing.price ? Math.ceil((listing.price * 0.5) / 1000) * 1000 : 0;
+function ShippingEstimate() {
+  const { data: cities } = useShippingCities();
+  const [cityId, setCityId] = useState<string>("");
+  const selected = cities?.find((c) => String(c.city.id) === cityId);
+  if (!cities?.length) return null;
   return (
-    <div className={compact ? "flex gap-2" : "flex flex-col gap-2"}>
-      <ContactDialog
-        listingId={listing.id}
-        listingTitle={listing.title ?? ""}
-        trigger={
-          <Button size="lg" className={compact ? "" : "w-full"}>
-            <MessageCircle aria-hidden="true" /> {compact ? "Contactar" : "Escribir al vendedor"}
-          </Button>
-        }
-      />
-      {!compact && permissions.can_offer && listing.price ? (
-        <OfferDialog
-          listingId={listing.id}
-          price={listing.price}
-          minOffer={minOffer}
-          onDone={(conversationId) => navigate(`/mensajes/${conversationId}`)}
-          trigger={
-            <Button size="lg" variant="outline" className="w-full">
-              <HandCoins aria-hidden="true" /> Hacer una oferta
-            </Button>
-          }
-        />
-      ) : null}
-      {!compact && listing.whatsapp_url ? (
-        <Button asChild size="lg" variant="ghost">
-          <a href={listing.whatsapp_url} target="_blank" rel="noopener noreferrer">
-            <Smartphone aria-hidden="true" /> Escribir por WhatsApp
-          </a>
-        </Button>
-      ) : null}
+    <div className="rounded-lg border p-4">
+      <p className="flex items-center gap-2 text-sm font-semibold">
+        <Truck className="size-4 text-primary" aria-hidden="true" /> Envío a domicilio
+      </p>
+      <Select value={cityId} onValueChange={setCityId}>
+        <SelectTrigger className="mt-3 h-10 w-full bg-card" aria-label="Ciudad de entrega">
+          <SelectValue placeholder="Elige tu ciudad para ver el costo" />
+        </SelectTrigger>
+        <SelectContent>
+          {cities.map((c) => (
+            <SelectItem key={c.city.id} value={String(c.city.id)}>
+              {c.city.name}, {c.city.department}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {selected ? (
+        <p className="mt-2 text-sm">
+          <strong className="tabular">
+            {selected.price ? formatPrice(selected.price) : "Gratis"}
+          </strong>{" "}
+          · llega en {selected.days_min}–{selected.days_max} días hábiles
+        </p>
+      ) : (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Llegamos a {formatNumber(cities.length)} ciudades.
+        </p>
+      )}
     </div>
   );
 }
 
-export default function ListingDetailPage() {
-  const { id, slug } = useParams();
-  const listingId = Number(id);
-  const valid = Number.isInteger(listingId) && listingId > 0;
+function BuyBox({ product }: { product: ProductDetail }) {
   const navigate = useNavigate();
-  const query = useListing(valid ? listingId : null);
-  const similar = useSimilar(valid && query.isSuccess ? listingId : null);
-  const listing = query.data;
+  const [quantity, setQuantity] = useState(1);
+  const compareIds = useCompareIds();
+  const comparing = compareIds.includes(product.id);
+  const discount = discountPercent(product.price, product.compare_at_price);
+  const canBuy = product.max_quantity > 0 && Boolean(product.price);
 
-  // Corrige el slug a la versión canónica sin agregar entrada al historial.
+  function add(goToCart: boolean) {
+    cart.add(product.id, quantity, product.max_quantity);
+    if (goToCart) {
+      navigate("/carrito");
+      return;
+    }
+    toast.success("Agregado al carrito", {
+      action: { label: "Ver carrito", onClick: () => navigate("/carrito") },
+    });
+  }
+
+  function toggleCompare() {
+    const result = compareList.toggle(product.id);
+    if (result === "full") toast.error("Puedes comparar hasta 4 productos.");
+    else if (result === "added")
+      toast.success("Agregado al comparador", {
+        action: { label: "Comparar", onClick: () => navigate("/comparar") },
+      });
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border bg-card p-5 shadow-(--shadow-card)">
+        <div className="flex flex-wrap items-center gap-2">
+          <ConditionBadge condition={product.condition} />
+          <StockBadge stock={product.stock} inStock={product.in_stock} />
+        </div>
+        <h1 className="mt-3 text-2xl leading-tight font-bold break-words">{product.title}</h1>
+        {product.brand || product.sku ? (
+          <p className="mt-1 text-sm text-muted-foreground">
+            {product.brand}
+            {product.brand && product.sku ? " · " : ""}
+            {product.sku ? `Ref. ${product.sku}` : ""}
+          </p>
+        ) : null}
+        {product.rating_count > 0 ? (
+          <a href="#resenas" className="mt-2 inline-flex hover:underline">
+            <RatingStars value={product.rating_avg} count={product.rating_count} />
+          </a>
+        ) : null}
+
+        <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <p className="text-3xl font-bold tabular">
+            {product.price ? formatPrice(product.price) : "Sin precio"}
+          </p>
+          {discount && product.compare_at_price ? (
+            <>
+              <p className="text-base text-muted-foreground tabular line-through">
+                {formatPrice(product.compare_at_price)}
+              </p>
+              <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-bold text-white">
+                −{discount} %
+              </span>
+            </>
+          ) : null}
+        </div>
+
+        <ul className="mt-4 space-y-2 text-sm">
+          {product.condition !== "new" ? (
+            <li>
+              <FunctionalBadge status={product.functional_status} />
+            </li>
+          ) : null}
+          {product.warranty_months ? (
+            <li className="flex items-center gap-1.5">
+              <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
+              Garantía de {product.warranty_months}{" "}
+              {product.warranty_months === 1 ? "mes" : "meses"}
+            </li>
+          ) : null}
+          <li className="flex items-center gap-1.5">
+            <BadgeCheck className="size-4 text-primary" aria-hidden="true" />
+            Revisado por nuestro equipo antes de enviarlo
+          </li>
+        </ul>
+
+        {canBuy ? (
+          <div className="mt-5 space-y-3">
+            <div className="flex items-center gap-3">
+              <QuantityStepper value={quantity} max={product.max_quantity} onChange={setQuantity} />
+              <span className="text-xs text-muted-foreground">
+                {product.max_quantity < 10
+                  ? `${formatNumber(product.max_quantity)} disponibles`
+                  : "Máximo 10 por pedido"}
+              </span>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button size="lg" onClick={() => add(true)}>
+                Comprar ahora
+              </Button>
+              <Button size="lg" variant="outline" onClick={() => add(false)}>
+                <ShoppingCart aria-hidden="true" /> Agregar al carrito
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <p className="mt-5 rounded-lg bg-muted px-4 py-3 text-sm">
+            {product.status === "archived"
+              ? "Este producto ya no está a la venta."
+              : "Se agotó por ahora. Guárdalo en favoritos y te avisamos cuando vuelva."}
+          </p>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center gap-1 border-t pt-3 text-sm">
+          <FavoriteButton
+            productId={product.id}
+            isFavorite={Boolean(product.is_favorite)}
+            variant="inline"
+          />
+          <button
+            type="button"
+            onClick={toggleCompare}
+            aria-pressed={comparing}
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 font-medium hover:bg-muted",
+              comparing ? "text-primary" : "text-foreground",
+            )}
+          >
+            <ArrowLeftRight className="size-4" aria-hidden="true" />
+            {comparing ? "En el comparador" : "Comparar"}
+          </button>
+          <button
+            type="button"
+            onClick={() => share(product)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 font-medium text-foreground hover:bg-muted"
+          >
+            <Share2 className="size-4" aria-hidden="true" /> Compartir
+          </button>
+        </div>
+      </div>
+
+      <ShippingEstimate />
+
+      <AskStoreDialog
+        productId={product.id}
+        about={`Sobre «${product.title}»`}
+        trigger={(open) => (
+          <Button variant="secondary" className="w-full" onClick={open}>
+            <MessageCircle aria-hidden="true" /> Pregúntale a la tienda
+          </Button>
+        )}
+      />
+    </div>
+  );
+}
+
+function Reviews({ product }: { product: ProductDetail }) {
+  const [page, setPage] = useState(1);
+  const { data } = useProductReviews(product.id, page);
+  if (!data || data.summary.count === 0) {
+    return (
+      <section id="resenas" className="scroll-mt-24">
+        <h2 className="text-xl font-bold">Opiniones</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Aún no hay opiniones. Solo pueden opinar quienes compraron y recibieron este producto.
+        </p>
+      </section>
+    );
+  }
+  const { summary } = data;
+  return (
+    <section id="resenas" className="scroll-mt-24">
+      <h2 className="text-xl font-bold">Opiniones de compradores</h2>
+      <div className="mt-4 grid gap-6 md:grid-cols-[220px_1fr]">
+        <div>
+          <p className="text-4xl font-bold tabular">{summary.average.toFixed(1)}</p>
+          <RatingStars value={summary.average} size="md" />
+          <p className="mt-1 text-sm text-muted-foreground">
+            {formatNumber(summary.count)} {summary.count === 1 ? "opinión" : "opiniones"}
+          </p>
+          <ul className="mt-3 space-y-1" aria-label="Distribución de calificaciones">
+            {[5, 4, 3, 2, 1].map((star) => {
+              const n = summary.stars[String(star) as unknown as number] ?? 0;
+              const pct = summary.count ? Math.round((n / summary.count) * 100) : 0;
+              return (
+                <li key={star} className="flex items-center gap-2 text-xs">
+                  <span className="w-3 tabular">{star}</span>
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                    <span className="block h-full bg-highlight" style={{ width: `${pct}%` }} />
+                  </span>
+                  <span className="w-8 text-right text-muted-foreground tabular">{pct} %</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <ul className="space-y-3">
+          {data.items.map((r) => (
+            <li key={r.id} className="rounded-lg border bg-card p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <RatingStars value={r.rating} />
+                <span className="text-xs text-muted-foreground">{formatDate(r.created_at)}</span>
+              </div>
+              {r.comment ? <p className="mt-2 text-[15px]">{r.comment}</p> : null}
+              <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+                <PackageCheck className="size-3.5 text-primary" aria-hidden="true" />
+                {r.author_name} · compra verificada
+              </p>
+            </li>
+          ))}
+          {data.pages > 1 ? (
+            <li className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
+                Anteriores
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= data.pages}
+                onClick={() => setPage(page + 1)}
+              >
+                Más opiniones
+              </Button>
+            </li>
+          ) : null}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+export default function ProductPage() {
+  const params = useParams();
+  const navigate = useNavigate();
+  const id = Number(params.id);
+  const valid = Number.isInteger(id) && id > 0;
+  const { data: product, isPending, error, refetch } = useProduct(valid ? id : null);
+  const similar = useSimilar(valid ? id : null);
+
+  // URL canónica con el slug actual.
   useEffect(() => {
-    if (listing && slug !== listing.slug) navigate(listingPath(listing), { replace: true });
-  }, [listing, slug, navigate]);
+    if (product && params.slug !== product.slug) {
+      navigate(productPath(product), { replace: true });
+    }
+  }, [product, params.slug, navigate]);
 
   if (!valid) return <NotFoundPage />;
-  if (query.isPending) return <FullPageSpinner />;
-  if (query.isError) {
-    if (query.error instanceof ApiError && query.error.status === 404) return <NotFoundPage />;
+  if (isPending) return <FullPageSpinner />;
+  if (error) {
+    if (error instanceof ApiError && error.status === 404) return <NotFoundPage />;
     return (
       <div className="container-page py-12">
-        <ErrorState onRetry={() => query.refetch()} />
+        <ErrorState onRetry={() => refetch()} />
       </div>
     );
   }
-  if (!listing) return null;
 
-  const title = listing.title ?? "Publicación";
-  const delivery = (listing.delivery_options as DeliveryOption[]).map((d) => DELIVERY_LABELS[d]);
+  const title = product.title ?? "Producto";
+  const specs = [
+    ...(product.brand ? [{ key: "brand", label: "Marca", display: product.brand }] : []),
+    ...(product.model ? [{ key: "model", label: "Modelo", display: product.model }] : []),
+    ...(product.year ? [{ key: "year", label: "Año", display: String(product.year) }] : []),
+    ...product.attributes.map((a) => ({ key: a.key, label: a.label, display: a.display })),
+    ...(product.sku ? [{ key: "sku", label: "Referencia", display: product.sku }] : []),
+  ];
 
   return (
     <div className="container-page pt-4 pb-28 md:pt-6 md:pb-12">
-      <title>{`${title} · ${listing.price ? formatPrice(listing.price) : ""} · Ecológica`}</title>
-      <meta name="description" content={(listing.description ?? title).slice(0, 155)} />
+      <title>{`${title} · ${product.price ? formatPrice(product.price) : ""} · Ecológica`}</title>
+      <meta name="description" content={(product.description ?? title).slice(0, 155)} />
 
       <Breadcrumb className="mb-4">
         <BreadcrumbList>
@@ -245,7 +379,7 @@ export default function ListingDetailPage() {
               <Link to="/">Inicio</Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
-          {listing.breadcrumbs.map((b) => (
+          {product.breadcrumbs.map((b) => (
             <Fragment key={b.id}>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
@@ -262,215 +396,119 @@ export default function ListingDetailPage() {
         </BreadcrumbList>
       </Breadcrumb>
 
-      <StatusBanner listing={listing} />
-
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-10">
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-10">
         <div className="min-w-0 space-y-8">
-          <Gallery images={listing.images} title={title} icon={listing.category.icon} />
+          <Gallery images={product.images} title={title} icon={product.category.icon} />
 
-          {/* En móvil la info principal va justo después de la galería */}
-          <div className="lg:hidden">
-            <MainInfo listing={listing} />
+          <div className="md:hidden">
+            <BuyBox product={product} />
           </div>
 
-          <section>
-            <h2 className="text-xl font-bold">Descripción</h2>
-            <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-line text-foreground/90">
-              {listing.description}
-            </p>
-          </section>
-
-          {listing.fault_description ? (
-            <section className="rounded-lg border border-warning/40 bg-highlight/10 p-4">
-              <h2 className="flex items-center gap-2 font-sans text-base font-semibold tracking-normal">
-                <AlertTriangle className="size-4 text-warning" aria-hidden="true" /> Falla reportada
-              </h2>
-              <p className="mt-1.5 text-[15px]">{listing.fault_description}</p>
-            </section>
-          ) : null}
-
-          <section>
-            <h2 className="text-xl font-bold">Ficha técnica</h2>
-            <dl className="mt-3 grid overflow-hidden rounded-lg border sm:grid-cols-2">
-              {[
-                ...(listing.brand ? [{ label: "Marca", display: listing.brand }] : []),
-                ...(listing.model ? [{ label: "Modelo", display: listing.model }] : []),
-                ...(listing.year
-                  ? [{ label: "Año de compra", display: String(listing.year) }]
-                  : []),
-                ...listing.attributes.map((a) => ({ label: a.label, display: a.display })),
-              ].map((row) => (
-                <div
-                  key={row.label}
-                  className="flex justify-between gap-4 border-b px-4 py-3 text-sm last:border-b-0 sm:odd:border-r sm:[&:nth-last-child(2):nth-child(odd)]:border-b-0"
-                >
-                  <dt className="text-muted-foreground">{row.label}</dt>
-                  <dd className="text-right font-medium">{row.display}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          <section className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-lg border p-4">
-              <h3 className="flex items-center gap-2 font-sans text-sm font-semibold tracking-normal">
-                <Truck className="size-4 text-primary" aria-hidden="true" /> Entrega
-              </h3>
-              <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
-                {delivery.map((d) => (
-                  <li key={d}>{d}</li>
-                ))}
-              </ul>
+          <Tabs defaultValue="description">
+            {/* En pantallas angostas las pestañas se desplazan en lugar de desbordar la página. */}
+            <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+              <TabsList>
+                <TabsTrigger value="description">Descripción</TabsTrigger>
+                <TabsTrigger value="specs">Especificaciones</TabsTrigger>
+                <TabsTrigger value="warranty">Garantía y envío</TabsTrigger>
+              </TabsList>
             </div>
-            <div className="rounded-lg border p-4">
-              <h3 className="flex items-center gap-2 font-sans text-sm font-semibold tracking-normal">
-                <ShieldCheck className="size-4 text-primary" aria-hidden="true" /> Garantía
-              </h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {listing.warranty_days
-                  ? `El vendedor ofrece ${listing.warranty_days} días de garantía.`
-                  : "Sin garantía del vendedor. Revisa bien el aparato al recibirlo."}
+            <TabsContent value="description" className="mt-4 space-y-4">
+              <p className="text-[15px] leading-relaxed whitespace-pre-line">
+                {product.description}
               </p>
-            </div>
-          </section>
+              {product.condition ? (
+                <p className="rounded-lg bg-muted/60 px-4 py-3 text-sm">
+                  <strong className="font-semibold">Estado: </strong>
+                  {CONDITION_DESCRIPTIONS[product.condition as Condition]}
+                </p>
+              ) : null}
+              {product.fault_description ? (
+                <p className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+                  <strong className="font-semibold">Detalle a tener en cuenta: </strong>
+                  {product.fault_description}
+                </p>
+              ) : null}
+            </TabsContent>
+            <TabsContent value="specs" className="mt-4">
+              {specs.length ? (
+                <dl className="grid overflow-hidden rounded-lg border sm:grid-cols-2">
+                  {specs.map((s) => (
+                    <div
+                      key={s.key}
+                      className="flex items-baseline justify-between gap-4 border-b px-4 py-3 text-sm sm:odd:border-r"
+                    >
+                      <dt className="text-muted-foreground">{s.label}</dt>
+                      <dd className="text-right font-medium">{s.display}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="text-sm text-muted-foreground">Sin especificaciones registradas.</p>
+              )}
+            </TabsContent>
+            <TabsContent value="warranty" className="mt-4 space-y-3 text-[15px]">
+              <p className="flex gap-2">
+                <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                {product.warranty_months
+                  ? `Tiene ${product.warranty_months} ${product.warranty_months === 1 ? "mes" : "meses"} de garantía desde la entrega. Si algo falla, escríbenos y lo revisamos.`
+                  : "Este producto se vende sin garantía adicional; aplica la garantía legal."}{" "}
+                <Link to="/ayuda/garantias" className="font-medium text-primary underline">
+                  Cómo funciona la garantía
+                </Link>
+              </p>
+              <p className="flex gap-2">
+                <Truck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                Lo llevamos a tu casa. El costo y el tiempo dependen de tu ciudad.{" "}
+                <Link to="/ayuda/envios" className="font-medium text-primary underline">
+                  Ver envíos
+                </Link>
+              </p>
+              <p className="flex gap-2">
+                <RotateCcw className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                Tienes 5 días hábiles desde la entrega para retractarte de la compra.{" "}
+                <Link to="/ayuda/devoluciones" className="font-medium text-primary underline">
+                  Cambios y devoluciones
+                </Link>
+              </p>
+            </TabsContent>
+          </Tabs>
 
-          <section className="rounded-lg bg-secondary/60 p-5">
-            <h2 className="flex items-center gap-2 font-sans text-base font-semibold tracking-normal">
-              <ShieldCheck className="size-5 text-primary" aria-hidden="true" /> Compra con
-              tranquilidad
-            </h2>
-            <ul className="mt-3 space-y-2 text-sm">
-              {SAFETY_TIPS.map((tip) => (
-                <li key={tip} className="flex gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="mt-2 size-1.5 shrink-0 rounded-full bg-primary"
-                  />
-                  {tip}
-                </li>
-              ))}
-            </ul>
-            <Link
-              to="/ayuda/seguridad"
-              className="mt-3 inline-block text-sm font-semibold text-primary hover:underline"
-            >
-              Más consejos de seguridad
-            </Link>
-          </section>
+          <Reviews product={product} />
         </div>
 
-        <aside className="hidden lg:block">
-          <div className="sticky top-24 space-y-4">
-            <MainInfo listing={listing} />
+        <aside className="hidden md:block">
+          <div className="sticky top-24">
+            <BuyBox product={product} />
           </div>
         </aside>
       </div>
 
-      {similar.data?.length ? (
-        <section className="mt-14">
-          <h2 className="mb-5 text-2xl font-bold">Publicaciones parecidas</h2>
-          <ListingGrid items={similar.data.slice(0, 4)} renderAction={renderFavorite} />
+      {similar.data && similar.data.length > 0 ? (
+        <section className="mt-12">
+          <h2 className="mb-4 text-xl font-bold">También te puede interesar</h2>
+          <ProductGrid items={similar.data.slice(0, 4)} renderAction={renderFavorite} />
         </section>
       ) : null}
 
-      {/* Barra fija en móvil */}
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t bg-background/95 pb-safe backdrop-blur md:hidden">
-        <div className="container-page flex items-center gap-3 py-2.5">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-lg leading-tight font-bold tabular">
-              {listing.price ? formatPrice(listing.price) : "Sin precio"}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">{listing.city?.name}</p>
-          </div>
-          <div className="shrink-0">
-            <Actions listing={listing} compact />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MainInfo({ listing }: { listing: ListingDetail }) {
-  return (
-    <div className="space-y-4">
-      <div className="rounded-xl border bg-card p-5 shadow-(--shadow-card)">
-        <div className="flex flex-wrap items-center gap-2">
-          <ConditionBadge condition={listing.condition} />
-          {listing.status !== "active" ? <StatusBadge status={listing.status} /> : null}
-        </div>
-        <h1 className="mt-3 text-2xl leading-tight font-bold break-words">{listing.title}</h1>
-        <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <p className="text-3xl font-bold tabular">
-            {listing.price ? formatPrice(listing.price) : "Sin precio"}
-          </p>
-          {listing.previous_price ? (
-            <p className="text-base text-muted-foreground tabular line-through">
-              {formatPrice(listing.previous_price)}
-            </p>
-          ) : null}
-          {listing.is_negotiable ? <HighlightBadge>Negociable</HighlightBadge> : null}
-          {listing.previous_price ? <HighlightBadge>Bajó de precio</HighlightBadge> : null}
-        </div>
-        <div className="mt-4 space-y-2 text-sm text-muted-foreground">
-          <FunctionalBadge status={listing.functional_status} className="text-foreground" />
-          <p className="flex items-center gap-1.5">
-            <MapPin className="size-4" aria-hidden="true" />
-            {listing.city ? `${listing.city.name}, ${listing.city.department}` : "Sin ubicación"}
-            {listing.neighborhood ? ` · ${listing.neighborhood}` : ""}
-          </p>
-          {listing.published_at ? (
-            <p className="flex items-center gap-1.5">
-              <Calendar className="size-4" aria-hidden="true" /> Publicado{" "}
-              {formatRelative(listing.published_at)}
-            </p>
-          ) : null}
-        </div>
-        <div className="mt-5 hidden md:block">
-          <Actions listing={listing} />
-        </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t pt-4 text-sm text-muted-foreground">
-          <span className="flex items-center gap-4">
-            <span className="inline-flex items-center gap-1" title="Vistas">
-              <Eye className="size-4" aria-hidden="true" /> {formatNumber(listing.views_count)}
-            </span>
-            <span className="inline-flex items-center gap-1" title="Favoritos">
-              <Heart className="size-4" aria-hidden="true" />{" "}
-              {formatNumber(listing.favorites_count)}
-            </span>
-            {listing.is_owner && listing.expires_at ? (
-              <span className="inline-flex items-center gap-1">
-                <Clock className="size-4" aria-hidden="true" /> Vence{" "}
-                {formatRelative(listing.expires_at)}
-              </span>
-            ) : null}
-          </span>
-          <span className="flex items-center gap-1">
-            {listing.permissions.can_favorite ? (
-              <FavoriteButton
-                listingId={listing.id}
-                isFavorite={Boolean(listing.is_favorite)}
-                variant="inline"
-              />
-            ) : null}
-            <button
-              type="button"
-              onClick={() => share(listing)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 font-medium text-foreground hover:bg-muted"
+      {product.max_quantity > 0 && product.price ? (
+        <div className="fixed inset-x-0 bottom-16 z-30 border-t bg-card/95 px-4 py-3 pb-safe backdrop-blur md:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-xs text-muted-foreground">{title}</p>
+              <p className="text-lg font-bold tabular">{formatPrice(product.price)}</p>
+            </div>
+            <Button
+              onClick={() => {
+                cart.add(product.id, 1, product.max_quantity);
+                toast.success("Agregado al carrito", {
+                  action: { label: "Ver carrito", onClick: () => navigate("/carrito") },
+                });
+              }}
             >
-              <Share2 className="size-4" aria-hidden="true" /> Compartir
-            </button>
-          </span>
-        </div>
-      </div>
-      <SellerCard seller={listing.seller} />
-      {listing.permissions.can_report ? (
-        <div className="flex justify-end">
-          <ReportButton
-            targetType="listing"
-            targetId={listing.id}
-            targetLabel={<strong className="text-foreground">{listing.title}</strong>}
-          />
+              <ShoppingCart aria-hidden="true" /> Agregar
+            </Button>
+          </div>
         </div>
       ) : null}
     </div>

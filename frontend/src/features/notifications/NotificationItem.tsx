@@ -1,14 +1,16 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  AlertTriangle,
   Bell,
-  BookmarkCheck,
-  Clock,
-  EyeOff,
-  HandCoins,
+  CircleX,
+  CreditCard,
+  Home,
   MessageCircle,
-  PartyPopper,
-  Star,
+  Package,
+  PackageCheck,
+  ShoppingBag,
   TrendingDown,
+  Truck,
 } from "lucide-react";
 import { Link } from "react-router";
 
@@ -17,19 +19,18 @@ import { cn } from "@/lib/utils";
 import type { AppNotification } from "@/types";
 
 const ICONS: Record<string, LucideIcon> = {
-  message_received: MessageCircle,
-  offer_received: HandCoins,
-  offer_accepted: PartyPopper,
-  offer_rejected: HandCoins,
-  offer_expired: Clock,
-  listing_reserved: BookmarkCheck,
-  sale_completed: Star,
-  review_received: Star,
+  order_paid: CreditCard,
+  order_preparing: Package,
+  order_shipped: Truck,
+  order_delivered: Home,
+  order_cancelled: CircleX,
+  payment_failed: CircleX,
+  store_reply: MessageCircle,
+  customer_message: MessageCircle,
+  new_order: ShoppingBag,
+  payment_review: AlertTriangle,
   price_drop: TrendingDown,
-  listing_expiring: Clock,
-  listing_expired: Clock,
-  listing_hidden: EyeOff,
-  report_resolved: Bell,
+  back_in_stock: PackageCheck,
 };
 
 export function NotificationItem({

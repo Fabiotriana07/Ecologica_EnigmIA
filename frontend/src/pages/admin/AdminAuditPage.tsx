@@ -12,39 +12,51 @@ import {
 } from "@/components/ui/table";
 import { useAuditLogs } from "@/features/admin/api";
 import { FilterTabs } from "@/features/admin/components";
-import { formatDate, formatTime } from "@/lib/format";
+import { formatDate, formatPrice, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const ACTIONS: Record<string, string> = {
-  "listing.hide": "Ocultó una publicación",
-  "listing.restore": "Restauró una publicación",
+  "product.create": "Creó un producto",
+  "product.update": "Editó un producto",
+  "product.stock": "Cambió el inventario",
+  "product.publish": "Publicó un producto",
+  "product.archive": "Archivó un producto",
+  "order.preparing": "Pasó un pedido a preparación",
+  "order.shipped": "Despachó un pedido",
+  "order.delivered": "Marcó un pedido como entregado",
+  "order.cancel": "Canceló un pedido",
+  "order.note": "Agregó una nota a un pedido",
+  "order.review_resolved": "Cerró la revisión de un pedido",
+  "shipping.upsert": "Guardó una tarifa de envío",
+  "shipping.delete": "Borró una tarifa de envío",
+  "review.hide": "Ocultó una reseña",
+  "review.restore": "Mostró una reseña",
   "user.suspend": "Suspendió una cuenta",
   "user.reactivate": "Reactivó una cuenta",
   "user.role": "Cambió un rol",
-  "review.hide": "Ocultó una reseña",
-  "review.restore": "Mostró una reseña",
-  "message.hide": "Ocultó un mensaje",
-  "report.resolve": "Atendió un reporte",
   "category.create": "Creó una categoría",
   "category.update": "Editó una categoría",
+  "banner.create": "Creó un banner",
+  "banner.update": "Editó un banner",
+  "banner.image": "Cambió la imagen de un banner",
+  "banner.delete": "Borró un banner",
+  "newsletter.delete": "Borró un correo del boletín",
 };
 
 const ENTITY_LABEL: Record<string, string> = {
-  listing: "Publicación",
-  user: "Usuario",
+  order: "Pedido",
+  product: "Producto",
+  shipping_rate: "Envío",
   review: "Reseña",
-  message: "Mensaje",
-  report: "Reporte",
+  user: "Cliente",
   category: "Categoría",
+  banner: "Banner",
+  newsletter: "Boletín",
 };
 
 const META_VALUES: Record<string, string> = {
-  hide_target: "ocultar el contenido",
-  suspend_user: "suspender la cuenta",
-  resolved: "resuelto",
-  dismissed: "descartado",
   admin: "administrador",
-  user: "usuario",
+  user: "cliente",
 };
 
 function metaValue(value: string) {
@@ -53,14 +65,17 @@ function metaValue(value: string) {
 
 function describeMeta(meta: Record<string, unknown>): string {
   const parts: string[] = [];
+  if (typeof meta.code === "string") parts.push(`Pedido ${meta.code}`);
   if (typeof meta.reason === "string") parts.push(`Motivo: ${meta.reason}`);
-  if (typeof meta.note === "string" && meta.note) parts.push(`Nota: ${meta.note}`);
-  if (typeof meta.action === "string" && meta.action !== "none")
-    parts.push(`Acción: ${metaValue(meta.action)}`);
-  if (typeof meta.status === "string") parts.push(`Estado: ${metaValue(meta.status)}`);
   if (typeof meta.role === "string") parts.push(`Rol: ${metaValue(meta.role)}`);
+  if (typeof meta.before === "number" && typeof meta.after === "number")
+    parts.push(`Unidades: ${meta.before} → ${meta.after}`);
+  if (typeof meta.price === "number") parts.push(`Costo: ${formatPrice(meta.price)}`);
+  if (typeof meta.days === "string") parts.push(`${meta.days} días`);
+  if (typeof meta.active === "boolean") parts.push(meta.active ? "Activa" : "Pausada");
   if (Array.isArray(meta.fields)) parts.push(`Campos: ${meta.fields.join(", ")}`);
   if (typeof meta.slug === "string") parts.push(`Slug: ${meta.slug}`);
+  if (typeof meta.title === "string") parts.push(`«${meta.title}»`);
   return parts.join(" · ");
 }
 
@@ -71,10 +86,11 @@ export default function AdminAuditPage() {
 
   return (
     <div className="space-y-5">
+      <title>Auditoría · Panel</title>
       <div>
         <h1 className="text-2xl font-bold md:text-3xl">Auditoría</h1>
         <p className="mt-1 text-muted-foreground">
-          Cada acción del equipo de moderación queda registrada.
+          Cada acción del equipo en el panel queda registrada.
         </p>
       </div>
       <FilterTabs

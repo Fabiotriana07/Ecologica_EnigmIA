@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { markConversationRead, useRefreshChat } from "@/features/chat/api";
+import { useRefreshChat } from "@/features/chat/api";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import type { ChatMessage } from "@/types";
 
@@ -13,7 +13,11 @@ export interface ThreadMessage extends ChatMessage {
 const POLL_MS = 4000;
 const PAGE = 30;
 
-export function useThread(conversationId: number | null) {
+/**
+ * Mensajes de una conversación con sondeo de los nuevos.
+ * `base` es "/conversations" para el cliente o "/admin/conversations" para el equipo.
+ */
+export function useThread(conversationId: number | null, base = "/conversations") {
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,12 +31,12 @@ export function useThread(conversationId: number | null) {
     (id: number) => {
       window.clearTimeout(readTimer.current);
       readTimer.current = window.setTimeout(() => {
-        markConversationRead(id)
-          .then(() => refreshChat(id))
+        api<void>(`${base}/${id}/read`, { method: "POST" })
+          .then(() => refreshChat())
           .catch(() => undefined);
       }, 600);
     },
-    [refreshChat],
+    [base, refreshChat],
   );
 
   const merge = useCallback((incoming: ChatMessage[]) => {
@@ -40,8 +44,7 @@ export function useThread(conversationId: number | null) {
     setMessages((current) => {
       const known = new Set(current.filter((m) => m.id > 0).map((m) => m.id));
       const fresh = incoming.filter((m) => !known.has(m.id));
-      if (!fresh.length) return current;
-      return [...current, ...fresh];
+      return fresh.length ? [...current, ...fresh] : current;
     });
     lastIdRef.current = Math.max(lastIdRef.current, ...incoming.map((m) => m.id));
   }, []);
@@ -51,7 +54,7 @@ export function useThread(conversationId: number | null) {
     if (conversationId === null) return;
     let cancelled = false;
     lastIdRef.current = 0;
-    api<ChatMessage[]>(`/conversations/${conversationId}/messages`, { query: { limit: PAGE } })
+    api<ChatMessage[]>(`${base}/${conversationId}/messages`, { query: { limit: PAGE } })
       .then((rows) => {
         if (cancelled) return;
         setMessages(rows);
@@ -72,48 +75,25 @@ export function useThread(conversationId: number | null) {
       setLoading(true);
       setError(null);
     };
-  }, [conversationId, scheduleRead]);
-
-  /**
-   * Vuelve a pedir los mensajes recientes y actualiza los que ya estaban (p. ej. el estado de
-   * una oferta que pasó de pendiente a aceptada) además de agregar los nuevos.
-   */
-  const pull = useCallback(async () => {
-    if (conversationId === null) return;
-    const rows = await api<ChatMessage[]>(`/conversations/${conversationId}/messages`, {
-      query: { limit: 50 },
-    });
-    const byId = new Map(rows.map((m) => [m.id, m]));
-    setMessages((current) => {
-      const updated = current.map((m) => (m.id > 0 && byId.has(m.id) ? byId.get(m.id)! : m));
-      const known = new Set(updated.map((m) => m.id));
-      return [...updated, ...rows.filter((m) => !known.has(m.id))];
-    });
-    if (rows.length) lastIdRef.current = Math.max(lastIdRef.current, ...rows.map((m) => m.id));
-  }, [conversationId]);
+  }, [conversationId, base, scheduleRead]);
 
   // Sondeo de mensajes nuevos
   useEffect(() => {
     if (conversationId === null) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState !== "visible" || lastIdRef.current === 0) return;
-      api<ChatMessage[]>(`/conversations/${conversationId}/messages`, {
+      api<ChatMessage[]>(`${base}/${conversationId}/messages`, {
         query: { after_id: lastIdRef.current },
       })
         .then((rows) => {
           if (!rows.length) return;
           merge(rows);
           if (rows.some((m) => !m.is_mine)) scheduleRead(conversationId);
-          if (rows.some((m) => m.kind !== "text")) {
-            // Un evento de oferta o reserva puede cambiar mensajes anteriores.
-            refreshChat(conversationId);
-            void pull().catch(() => undefined);
-          }
         })
         .catch(() => undefined);
     }, POLL_MS);
     return () => window.clearInterval(timer);
-  }, [conversationId, merge, scheduleRead, refreshChat, pull]);
+  }, [conversationId, base, merge, scheduleRead]);
 
   useEffect(() => () => window.clearTimeout(readTimer.current), []);
 
@@ -123,7 +103,7 @@ export function useThread(conversationId: number | null) {
     if (!first) return;
     setLoadingOlder(true);
     try {
-      const rows = await api<ChatMessage[]>(`/conversations/${conversationId}/messages`, {
+      const rows = await api<ChatMessage[]>(`${base}/${conversationId}/messages`, {
         query: { before_id: first.id, limit: PAGE },
       });
       setMessages((current) => [...rows, ...current]);
@@ -131,7 +111,7 @@ export function useThread(conversationId: number | null) {
     } finally {
       setLoadingOlder(false);
     }
-  }, [conversationId, loadingOlder, messages]);
+  }, [conversationId, base, loadingOlder, messages]);
 
   const send = useCallback(
     async (body: string, retryOf?: string) => {
@@ -140,10 +120,9 @@ export function useThread(conversationId: number | null) {
       const optimistic: ThreadMessage = {
         id: -Date.now(),
         conversation_id: conversationId,
-        sender_id: null,
-        kind: "text",
         body,
-        offer: null,
+        from_staff: base.startsWith("/admin"),
+        author_name: "Tú",
         created_at: new Date().toISOString(),
         is_mine: true,
         local: "sending",
@@ -155,7 +134,7 @@ export function useThread(conversationId: number | null) {
           : [...current, optimistic],
       );
       try {
-        const saved = await api<ChatMessage>(`/conversations/${conversationId}/messages`, {
+        const saved = await api<ChatMessage>(`${base}/${conversationId}/messages`, {
           method: "POST",
           body: { body },
         });
@@ -164,7 +143,7 @@ export function useThread(conversationId: number | null) {
           return withoutDup.map((m) => (m.localId === localId ? saved : m));
         });
         lastIdRef.current = Math.max(lastIdRef.current, saved.id);
-        refreshChat(conversationId);
+        refreshChat();
       } catch (err) {
         setMessages((current) =>
           current.map((m) => (m.localId === localId ? { ...m, local: "failed" } : m)),
@@ -172,8 +151,8 @@ export function useThread(conversationId: number | null) {
         throw err;
       }
     },
-    [conversationId, refreshChat],
+    [conversationId, base, refreshChat],
   );
 
-  return { messages, loading, error, hasOlder, loadingOlder, loadOlder, send, pull };
+  return { messages, loading, error, hasOlder, loadingOlder, loadOlder, send };
 }

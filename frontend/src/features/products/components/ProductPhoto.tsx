@@ -4,7 +4,7 @@ import { CategoryIcon } from "@/components/common/CategoryIcon";
 import { cn } from "@/lib/utils";
 
 /** Foto 4:3 con fondo neutro y, si falta o falla, el ícono de la categoría. */
-export function ListingPhoto({
+export function ProductPhoto({
   cover,
   alt,
   icon,

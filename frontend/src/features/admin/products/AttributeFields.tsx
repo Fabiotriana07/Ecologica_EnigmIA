@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { AttributeValues } from "@/features/listings/wizard/attributes";
+import type { AttributeValues } from "./attributes";
 import type { AttributeField, AttributeSchema } from "@/types";
 
 function FieldControl({

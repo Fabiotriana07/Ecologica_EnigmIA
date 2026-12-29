@@ -66,3 +66,9 @@ export function formatThousands(value: number | null | undefined): string {
 export function pluralize(count: number, singular: string, plural: string): string {
   return `${formatNumber(count)} ${count === 1 ? singular : plural}`;
 }
+
+/** −15 % cuando hay precio antes. */
+export function discountPercent(price: number | null, compareAt: number | null | undefined) {
+  if (!price || !compareAt || compareAt <= price) return null;
+  return Math.round((1 - price / compareAt) * 100);
+}

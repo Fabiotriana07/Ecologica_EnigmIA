@@ -25,8 +25,8 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { adminApi, useAdminAction, useAdminCategories } from "@/features/admin/api";
-import { AttributeFields } from "@/features/listings/wizard/AttributeFields";
-import type { AttributeValues } from "@/features/listings/wizard/attributes";
+import { AttributeFields } from "@/features/admin/products/AttributeFields";
+import type { AttributeValues } from "@/features/admin/products/attributes";
 import { ApiError, errorMessage } from "@/lib/api";
 import { CATEGORY_ICON_NAMES } from "@/lib/category-icons";
 import { pluralize } from "@/lib/format";
@@ -216,7 +216,7 @@ function CategoryEditor({
           />
         </Field>
         <label className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
-          Visible para publicar y buscar
+          Visible en la tienda
           <Switch checked={d.is_active} onCheckedChange={(v) => setD({ ...d, is_active: v })} />
         </label>
         {isLeaf ? (
@@ -288,6 +288,7 @@ export default function AdminCategoriesPage() {
 
   return (
     <div className="space-y-5">
+      <title>Categorías · Panel</title>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold md:text-3xl">Categorías</h1>
@@ -343,7 +344,7 @@ export default function AdminCategoriesPage() {
                       "campo",
                       "campos",
                     )}{" "}
-                    · {pluralize(c.listings_count, "publicación", "publicaciones")}
+                    · {pluralize(c.products_count, "producto", "productos")}
                     {c.avg_weight_kg != null ? ` · ${c.avg_weight_kg} kg` : ""}
                   </span>
                   <Button
@@ -367,7 +368,7 @@ export default function AdminCategoriesPage() {
               {editing?.id ? `Editar «${editing.name}»` : "Nueva categoría"}
             </DialogTitle>
             <DialogDescription>
-              Los cambios en la ficha técnica aplican a las nuevas ediciones de publicaciones.
+              Los cambios en la ficha técnica aplican al editar cada producto.
             </DialogDescription>
           </DialogHeader>
           {editing ? (

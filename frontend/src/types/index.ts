@@ -10,40 +10,59 @@ export type CategoryRef = Schemas["CategoryRef"];
 export type City = Schemas["CityOut"];
 export type Department = Schemas["DepartmentOut"];
 
-export type OwnerListing = Schemas["OwnerListing"];
-export type ListingUpdate = Schemas["ListingUpdate"];
-export type ListingImage = Schemas["ImageOut"];
-export type MyListingItem = Schemas["MyListingItem"];
-export type MyListingsOut = Schemas["MyListingsOut"];
-
-export type PublicListingCard = Schemas["ListingCard"];
-export type ListingPage = Schemas["ListingPage"];
-export type ListingDetail = Schemas["ListingDetail"];
-export type Seller = Schemas["SellerOut"];
+// Catálogo
+export type ProductCardData = Schemas["ProductCard"];
+export type ProductPage = Schemas["ProductPage"];
+export type ProductDetail = Schemas["ProductDetail"];
+export type ProductImage = Schemas["ImageOut"];
 export type Impact = Schemas["ImpactOut"];
-export type PublicProfile = Schemas["PublicProfile"];
 export type Review = Schemas["ReviewOut"];
 export type ReviewPage = Schemas["ReviewPage"];
 
+// Compra
+export type ShippingCity = Schemas["ShippingCityOut"];
+export type ShippingOption = Schemas["ShippingOption"];
+export type Address = Schemas["AddressOut"];
+export type AddressIn = Schemas["AddressIn"];
+export type Quote = Schemas["QuoteOut"];
+export type QuoteLine = Schemas["QuoteLine"];
+export type OrderSummary = Schemas["OrderSummary"];
+export type OrderDetail = Schemas["OrderDetail"];
+export type OrderItem = Schemas["OrderItemOut"];
+export type OrderEvent = Schemas["OrderEventOut"];
+export type OrderPage = Schemas["OrderPage"];
+export type OrderStatus = Schemas["OrderSummary"]["status"];
+export type CheckoutAction = Schemas["CheckoutAction"];
+export type OrderCreated = Schemas["OrderCreated"];
+export type TrackResult = Schemas["TrackOut"];
+export type MyReview = Schemas["MyReviewOut"];
+
+// Contenido comercial
+export type Banner = Schemas["BannerOut"];
+
+// Mensajes y avisos
 export type ConversationSummary = Schemas["ConversationSummary"];
-export type ConversationDetail = Schemas["ConversationDetail"];
 export type ConversationPage = Schemas["ConversationPage"];
 export type ChatMessage = Schemas["MessageOut"];
-export type Offer = Schemas["OfferOut"];
-export type InterestedBuyer = Schemas["InterestedBuyer"];
 export type AppNotification = Schemas["NotificationOut"];
 export type NotificationPage = Schemas["NotificationPage"];
 export type Counters = Schemas["Counters"];
 
-export type Sale = Schemas["SaleOut"];
-export type SalePage = Schemas["SalePage"];
-
+// Panel
 export type AdminStats = Schemas["AdminStats"];
-export type AdminReport = Schemas["AdminReport"];
-export type AdminListing = Schemas["AdminListing"];
-export type AdminUser = Schemas["AdminUser"];
+export type AdminProduct = Schemas["AdminProduct"];
+export type AdminProductRow = Schemas["AdminProductRow"];
+export type AdminProductPage = Schemas["AdminProductPage"];
+export type ProductUpdate = Schemas["ProductUpdate"];
+export type AdminOrderRow = Schemas["AdminOrderRow"];
+export type AdminCustomer = Schemas["AdminCustomer"];
+export type ShippingRate = Schemas["ShippingRateOut"];
+export type AdminReview = Schemas["AdminReview"];
 export type AdminCategory = Schemas["AdminCategory"];
 export type AuditEntry = Schemas["AuditOut"];
+export type AdminBanner = Schemas["AdminBanner"];
+export type BannerInput = Schemas["BannerIn"];
+export type Subscriber = Schemas["SubscriberOut"];
 
 export interface AdminPage<T> {
   items: T[];
@@ -71,23 +90,4 @@ export interface AttributeField {
 
 export interface AttributeSchema {
   fields: AttributeField[];
-}
-
-/** Datos mínimos que muestra una tarjeta de publicación. */
-export interface ListingCardData {
-  id: number;
-  slug: string;
-  title: string | null;
-  price: number | null;
-  previous_price?: number | null;
-  is_negotiable?: boolean;
-  condition?: string | null;
-  functional_status?: string | null;
-  status?: string;
-  cover: { sm: string; md: string; width: number; height: number } | null;
-  images_count: number;
-  city?: { name: string; department: string } | null;
-  published_at?: string | null;
-  is_favorite?: boolean;
-  category?: { icon: string } | null;
 }

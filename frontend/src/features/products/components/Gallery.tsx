@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react
 import { CategoryIcon } from "@/components/common/CategoryIcon";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import type { ListingImage } from "@/types";
+import type { ProductImage } from "@/types";
 
 function useSwipe(onPrev: () => void, onNext: () => void) {
   const start = useRef<number | null>(null);
@@ -54,7 +54,7 @@ export function Gallery({
   title,
   icon,
 }: {
-  images: ListingImage[];
+  images: ProductImage[];
   title: string;
   icon?: string;
 }) {

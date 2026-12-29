@@ -1,7 +1,8 @@
 import type { LucideIcon } from "lucide-react";
-import { Compass, Home, MessageCircle, Plus, UserRound } from "lucide-react";
+import { Compass, Home, Package, ShoppingCart, UserRound } from "lucide-react";
 import { NavLink } from "react-router";
 
+import { useCartCount } from "@/features/cart/cart";
 import { cn } from "@/lib/utils";
 
 interface Item {
@@ -13,12 +14,13 @@ interface Item {
 }
 
 export function BottomNav({ unreadMessages = 0 }: { unreadMessages?: number }) {
+  const cartCount = useCartCount();
   const items: Item[] = [
     { to: "/", label: "Inicio", icon: Home, end: true },
     { to: "/explorar", label: "Explorar", icon: Compass },
-    { to: "/vender", label: "Vender", icon: Plus },
-    { to: "/mensajes", label: "Mensajes", icon: MessageCircle, badge: unreadMessages },
-    { to: "/cuenta", label: "Cuenta", icon: UserRound },
+    { to: "/carrito", label: "Carrito", icon: ShoppingCart, badge: cartCount },
+    { to: "/cuenta/pedidos", label: "Pedidos", icon: Package, badge: 0 },
+    { to: "/cuenta", label: "Cuenta", icon: UserRound, badge: unreadMessages, end: true },
   ];
 
   return (
@@ -28,7 +30,7 @@ export function BottomNav({ unreadMessages = 0 }: { unreadMessages?: number }) {
     >
       <ul className="grid h-16 grid-cols-5">
         {items.map((item) => {
-          const isSell = item.to === "/vender";
+          const isSell = item.to === "/carrito";
           return (
             <li key={item.to} className="flex">
               <NavLink

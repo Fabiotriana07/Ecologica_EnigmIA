@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { AttributeFields } from "@/features/listings/wizard/AttributeFields";
-import type { AttributeValues } from "@/features/listings/wizard/attributes";
+import { AttributeFields } from "./AttributeFields";
+import type { AttributeValues } from "./attributes";
 import type { AttributeSchema } from "@/types";
 
 const schema: AttributeSchema = {

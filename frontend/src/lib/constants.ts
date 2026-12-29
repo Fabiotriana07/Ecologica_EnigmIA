@@ -2,8 +2,26 @@ export const APP_NAME = "Ecológica";
 // TODO legal: reemplazar por el correo real de atención antes de producción.
 export const CONTACT_EMAIL = "contacto@ecologica.example";
 export const API_BASE = "/api/v1";
+/** Número de WhatsApp de la tienda (solo dígitos, con indicativo). Vacío = sin botón. */
+export const WHATSAPP_NUMBER = (import.meta.env.VITE_WHATSAPP_NUMBER as string | undefined) ?? "";
+
+/** Redes sociales de la tienda (vacías = no se muestran en el pie de página). */
+export const SOCIAL_LINKS = [
+  { name: "Facebook", url: (import.meta.env.VITE_FACEBOOK_URL as string | undefined) ?? "" },
+  { name: "Instagram", url: (import.meta.env.VITE_INSTAGRAM_URL as string | undefined) ?? "" },
+  { name: "TikTok", url: (import.meta.env.VITE_TIKTOK_URL as string | undefined) ?? "" },
+  { name: "YouTube", url: (import.meta.env.VITE_YOUTUBE_URL as string | undefined) ?? "" },
+].filter((s) => s.url.startsWith("https://"));
+
+/** Mensajes de la barra superior de promociones. */
+export const PROMO_MESSAGES = [
+  { text: "Envío a domicilio en las principales ciudades", to: "/ayuda/envios" },
+  { text: "Paga con tarjeta, PSE o Nequi", to: "/ayuda/pagos" },
+  { text: "Garantía en todos nuestros productos", to: "/ayuda/garantias" },
+] as const;
 
 export const CONDITION_LABELS = {
+  new: "Nuevo",
   like_new: "Como nuevo",
   good: "Buen estado",
   fair: "Con detalles de uso",
@@ -11,6 +29,7 @@ export const CONDITION_LABELS = {
 } as const;
 
 export const CONDITION_DESCRIPTIONS = {
+  new: "Sin uso, en su empaque original.",
   like_new: "Sin marcas de uso visibles, funciona como el primer día.",
   good: "Marcas de uso leves, todo funciona.",
   fair: "Rayones, golpes o piezas desgastadas; se explican en la descripción.",
@@ -29,53 +48,61 @@ export const FUNCTIONAL_SHORT_LABELS = {
   not_working: "No funciona",
 } as const;
 
-export const DELIVERY_LABELS = {
-  pickup: "Recoger en el sitio",
-  seller_delivers: "El vendedor lo lleva",
-  shipping_agreed: "Envío a convenir",
-} as const;
-
-export const LISTING_STATUS_LABELS = {
+export const PRODUCT_STATUS_LABELS = {
   draft: "Borrador",
-  active: "Activa",
-  paused: "Pausada",
-  reserved: "Reservada",
-  sold: "Vendida",
-  expired: "Vencida",
-  hidden: "Oculta por moderación",
-  deleted: "Eliminada",
+  active: "A la venta",
+  archived: "Archivado",
 } as const;
 
-export const REPORT_REASON_LABELS = {
-  prohibited_item: "Artículo prohibido o robado",
-  fraud: "Posible estafa",
-  wrong_info: "Información falsa o engañosa",
-  offensive: "Contenido ofensivo",
-  spam: "Spam o publicación repetida",
-  other: "Otro motivo",
+export const ORDER_STATUS_LABELS = {
+  pending_payment: "Pendiente de pago",
+  paid: "Pagado",
+  preparing: "En preparación",
+  shipped: "Enviado",
+  delivered: "Entregado",
+  cancelled: "Cancelado",
 } as const;
+
+export const PAYMENT_STATUS_LABELS = {
+  pending: "Pendiente",
+  approved: "Aprobado",
+  declined: "Rechazado",
+  voided: "Anulado",
+  error: "Con error",
+} as const;
+
+export const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  CARD: "Tarjeta",
+  PSE: "PSE",
+  NEQUI: "Nequi",
+  BANCOLOMBIA_TRANSFER: "Botón Bancolombia",
+  BANCOLOMBIA_QR: "QR Bancolombia",
+  DAVIPLATA: "Daviplata",
+  PCOL: "Puntos Colombia",
+  SIMULADO: "Pago simulado",
+};
 
 export const SORT_LABELS = {
   relevance: "Más relevantes",
   recent: "Más recientes",
   price_asc: "Menor precio",
   price_desc: "Mayor precio",
-  popular: "Más populares",
+  popular: "Más vendidos",
+  rating: "Mejor calificados",
+  discount: "Mayor descuento",
 } as const;
 
 export type Condition = keyof typeof CONDITION_LABELS;
 export type FunctionalStatus = keyof typeof FUNCTIONAL_LABELS;
-export type DeliveryOption = keyof typeof DELIVERY_LABELS;
-export type ListingStatus = keyof typeof LISTING_STATUS_LABELS;
-export type ReportReason = keyof typeof REPORT_REASON_LABELS;
+export type ProductStatus = keyof typeof PRODUCT_STATUS_LABELS;
 export type SortOption = keyof typeof SORT_LABELS;
 
-export const QUICK_REPLIES = [
-  "Hola, ¿sigue disponible?",
-  "¿Cuál es el último precio?",
-  "¿Dónde lo puedo ver funcionando?",
-  "¿Tiene alguna falla que deba saber?",
+export const QUICK_QUESTIONS = [
+  "¿Tiene garantía?",
+  "¿Cuánto tarda en llegar a mi ciudad?",
+  "¿Viene con todos sus accesorios?",
+  "¿Lo puedo pagar con PSE?",
 ];
 
-export const SAFETY_NOTICE =
-  "Por tu seguridad: revisa el aparato funcionando antes de pagar y nunca hagas pagos por adelantado.";
+/** Unidades máximas por producto en un pedido (igual que en el backend). */
+export const MAX_QUANTITY_PER_ITEM = 10;

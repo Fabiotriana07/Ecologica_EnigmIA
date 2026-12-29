@@ -9,6 +9,21 @@ export function uniqueEmail(prefix: string): string {
   return `${prefix}.${salt}@e2e.example.com`;
 }
 
+/**
+ * Ruta de un producto a la venta con varias unidades, para que comprarlo en una prueba no lo
+ * agote para las siguientes.
+ */
+export async function firstProductPath(request: APIRequestContext): Promise<string> {
+  const res = await request.get(`${API_URL}/api/v1/products`, {
+    params: { in_stock: true, page_size: 40, sort: "recent" },
+  });
+  const items = ((await res.json()) as { items: { id: number; slug: string; stock: number }[] })
+    .items;
+  const item = items.find((p) => p.stock >= 3) ?? items[0];
+  if (!item) throw new Error("No hay productos a la venta en la semilla");
+  return `/p/${item.id}/${item.slug}`;
+}
+
 /** Abre una sesión nueva (contexto aislado) e ingresa con esa cuenta. */
 export async function loggedInPage(
   browser: Browser,

@@ -1,135 +1,32 @@
-import { MessagesSquare, ShieldCheck, Store } from "lucide-react";
-import { useState } from "react";
-
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { MarkSoldDialog } from "@/features/sales/MarkSoldDialog";
-import { toast } from "sonner";
+import { MessagesSquare, Plus } from "lucide-react";
 import { useParams } from "react-router";
 
 import { ErrorState, Spinner } from "@/components/common/States";
-import {
-  useConversation,
-  useConversations,
-  useOfferAction,
-  useRefreshChat,
-} from "@/features/chat/api";
-import { Composer } from "@/features/chat/components/Composer";
+import { Button } from "@/components/ui/button";
+import { useConversation, useConversations } from "@/features/chat/api";
+import { AskStoreDialog } from "@/features/chat/components/AskStoreDialog";
 import { ConversationList } from "@/features/chat/components/ConversationList";
-import { MessageList } from "@/features/chat/components/MessageList";
-import { ThreadHeader } from "@/features/chat/components/ThreadHeader";
-import { useThread } from "@/features/chat/useThread";
-import { ReportDialog } from "@/features/reports/ReportDialog";
-import { errorMessage } from "@/lib/api";
-import { SAFETY_NOTICE } from "@/lib/constants";
+import { ThreadView } from "@/features/chat/components/ThreadView";
+import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import NotFoundPage from "@/pages/NotFoundPage";
 
-function Thread({ conversationId }: { conversationId: number }) {
-  const conversation = useConversation(conversationId);
-  const thread = useThread(conversationId);
-  const offerAction = useOfferAction();
-  const refreshChat = useRefreshChat();
-  const [selling, setSelling] = useState(false);
-  const [reportingMessage, setReportingMessage] = useState<number | null>(null);
-
-  if (
-    thread.error === "not_found" ||
-    (conversation.error && "status" in conversation.error && conversation.error.status === 404)
-  ) {
-    return <NotFoundPage />;
-  }
-  if (conversation.isPending || thread.loading) {
+function Thread({ id }: { id: number }) {
+  const conversation = useConversation(id);
+  if (conversation.isPending) {
     return (
       <div className="flex flex-1 items-center justify-center text-primary">
         <Spinner className="[&_svg]:size-7" />
       </div>
     );
   }
-  if (conversation.isError || thread.error) {
-    return <ErrorState className="m-4" onRetry={() => window.location.reload()} />;
-  }
-  const conv = conversation.data;
-
-  function afterChange() {
-    void conversation.refetch();
-    void thread.pull();
-    refreshChat(conversationId);
-  }
-
-  async function onOfferAction(offerId: number, action: "accept" | "reject" | "withdraw") {
-    try {
-      await offerAction.mutateAsync({ offerId, action });
-      const msg = {
-        accept: "Aceptaste la oferta. La publicación quedó reservada.",
-        reject: "Rechazaste la oferta.",
-        withdraw: "Retiraste tu oferta.",
-      };
-      toast.success(msg[action]);
-      afterChange();
-    } catch (err) {
-      toast.error(errorMessage(err));
+  if (conversation.isError) {
+    if (conversation.error instanceof ApiError && conversation.error.status === 404) {
+      return <NotFoundPage />;
     }
+    return <ErrorState className="m-4" onRetry={() => conversation.refetch()} />;
   }
-
-  return (
-    <>
-      <title>{`Mensajes · ${conv.other_party.display_name} · Ecológica`}</title>
-      <ThreadHeader
-        conversation={conv}
-        onChanged={afterChange}
-        extraActions={
-          conv.permissions.can_mark_sold ? (
-            <DropdownMenuItem onSelect={() => setSelling(true)}>
-              <Store aria-hidden="true" /> Marcar como vendida a {conv.other_party.display_name}
-            </DropdownMenuItem>
-          ) : null
-        }
-      />
-      {selling ? (
-        <MarkSoldDialog
-          open
-          onOpenChange={(open) => !open && setSelling(false)}
-          listingId={conv.listing.id}
-          listingTitle={conv.listing.title ?? ""}
-          price={conv.listing.price}
-          defaultBuyerId={conv.other_party.id}
-          onSold={afterChange}
-        />
-      ) : null}
-      <div className="flex items-center gap-2 border-b bg-secondary/50 px-4 py-2 text-xs text-secondary-foreground">
-        <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-        {SAFETY_NOTICE}
-      </div>
-      <MessageList
-        messages={thread.messages}
-        role={conv.role}
-        hasOlder={thread.hasOlder}
-        loadingOlder={thread.loadingOlder}
-        onLoadOlder={() => void thread.loadOlder()}
-        onRetry={(m) => void thread.send(m.body, m.localId).catch(() => undefined)}
-        onOfferAction={(id, action) => void onOfferAction(id, action)}
-        offerBusy={offerAction.isPending}
-        onReport={setReportingMessage}
-      />
-      {reportingMessage ? (
-        <ReportDialog
-          open
-          onOpenChange={(open) => !open && setReportingMessage(null)}
-          targetType="message"
-          targetId={reportingMessage}
-          targetLabel={<>un mensaje de {conv.other_party.display_name}</>}
-        />
-      ) : null}
-      <Composer
-        disabled={!conv.permissions.can_send}
-        disabledReason="Esta publicación ya no está disponible o la cuenta no está activa. Puedes leer el historial."
-        showQuickReplies={conv.role === "buyer" && thread.messages.length <= 1}
-        onSend={(text) =>
-          void thread.send(text).catch((err: unknown) => toast.error(errorMessage(err)))
-        }
-      />
-    </>
-  );
+  return <ThreadView conversation={conversation.data} backTo="/mensajes" />;
 }
 
 export default function MessagesPage() {
@@ -142,11 +39,21 @@ export default function MessagesPage() {
   return (
     <div className="container-page py-4 md:py-8">
       <title>Mensajes · Ecológica</title>
-      <h1
-        className={cn("mb-4 text-2xl font-bold md:text-3xl", conversationId && "hidden md:block")}
+      <div
+        className={cn(
+          "mb-4 flex items-center justify-between gap-3",
+          conversationId && "hidden md:flex",
+        )}
       >
-        Mensajes
-      </h1>
+        <h1 className="text-2xl font-bold md:text-3xl">Mensajes con la tienda</h1>
+        <AskStoreDialog
+          trigger={(open) => (
+            <Button onClick={open}>
+              <Plus aria-hidden="true" /> Nueva consulta
+            </Button>
+          )}
+        />
+      </div>
       <div className="grid h-[calc(100dvh-9.5rem-env(safe-area-inset-bottom))] overflow-hidden rounded-xl border bg-card shadow-(--shadow-card) md:h-[calc(100dvh-13rem)] md:grid-cols-[340px_minmax(0,1fr)]">
         <aside
           className={cn(
@@ -168,7 +75,7 @@ export default function MessagesPage() {
           )}
         >
           {conversationId ? (
-            <Thread key={conversationId} conversationId={conversationId} />
+            <Thread key={conversationId} id={conversationId} />
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center text-muted-foreground">
               <MessagesSquare

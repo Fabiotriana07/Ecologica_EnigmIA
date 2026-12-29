@@ -23,7 +23,7 @@ export default function NotificationsPage() {
       <title>Notificaciones · Ecológica</title>
       <PageHeader
         title="Notificaciones"
-        description="Mensajes, ofertas, bajas de precio y avisos de tus publicaciones."
+        description="Tus pedidos, respuestas de la tienda y bajas de precio de lo que guardaste."
         actions={
           query.data?.unread ? (
             <Button variant="outline" onClick={() => markAll.mutate()} disabled={markAll.isPending}>
@@ -62,7 +62,7 @@ export default function NotificationsPage() {
         <EmptyState
           icon={Bell}
           title={unreadOnly ? "Estás al día" : "No tienes notificaciones"}
-          description="Aquí te contaremos cuando te escriban, te hagan una oferta o baje de precio algo que guardaste."
+          description="Aquí te contaremos cuando tu pedido avance, la tienda te responda o baje de precio algo que guardaste."
         />
       ) : (
         <>

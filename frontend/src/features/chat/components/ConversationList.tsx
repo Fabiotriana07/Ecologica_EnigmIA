@@ -1,10 +1,10 @@
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, Package, Store } from "lucide-react";
 import { NavLink } from "react-router";
 
 import { EmptyState } from "@/components/common/States";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ListingPhoto } from "@/features/listings/components/ListingPhoto";
+import { ProductPhoto } from "@/features/products/components/ProductPhoto";
 import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ConversationSummary } from "@/types";
@@ -12,9 +12,13 @@ import type { ConversationSummary } from "@/types";
 export function ConversationList({
   items,
   loading,
+  basePath = "/mensajes",
+  staff = false,
 }: {
   items: ConversationSummary[] | undefined;
   loading: boolean;
+  basePath?: string;
+  staff?: boolean;
 }) {
   if (loading && !items) {
     return (
@@ -35,8 +39,12 @@ export function ConversationList({
     return (
       <EmptyState
         icon={MessageCircle}
-        title="Aún no tienes mensajes"
-        description="Cuando le escribas a alguien o te escriban, verás la conversación aquí."
+        title={staff ? "No hay mensajes" : "Aún no le has escrito a la tienda"}
+        description={
+          staff
+            ? "Cuando un cliente escriba, aparecerá aquí."
+            : "Pregúntanos por un producto o por tu pedido y te respondemos aquí."
+        }
         className="m-4 border-none bg-transparent"
       />
     );
@@ -46,7 +54,7 @@ export function ConversationList({
       {items.map((c) => (
         <li key={c.id}>
           <NavLink
-            to={`/mensajes/${c.id}`}
+            to={`${basePath}/${c.id}`}
             className={({ isActive }) =>
               cn(
                 "flex gap-3 p-4 transition-colors focus-visible:bg-muted focus-visible:outline-none",
@@ -55,42 +63,51 @@ export function ConversationList({
             }
           >
             <div className="relative shrink-0">
-              <UserAvatar
-                name={c.other_party.display_name}
-                src={c.other_party.avatar_url}
-                className="size-11"
-              />
-              <div className="absolute -right-1 -bottom-1 w-6 overflow-hidden rounded-md border-2 border-card">
-                <ListingPhoto cover={c.listing.cover} alt="" sizes="24px" />
-              </div>
+              {staff && c.customer ? (
+                <UserAvatar name={c.customer.display_name} className="size-11" />
+              ) : (
+                <span className="flex size-11 items-center justify-center rounded-full bg-secondary text-primary">
+                  {c.order_code ? (
+                    <Package className="size-5" aria-hidden="true" />
+                  ) : (
+                    <Store className="size-5" aria-hidden="true" />
+                  )}
+                </span>
+              )}
+              {c.product ? (
+                <div className="absolute -right-1 -bottom-1 w-6 overflow-hidden rounded-md border-2 border-card">
+                  <ProductPhoto cover={c.product.cover} alt="" sizes="24px" />
+                </div>
+              ) : null}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
-                <p
-                  className={cn("truncate text-sm", c.unread_count ? "font-bold" : "font-semibold")}
-                >
-                  {c.other_party.display_name}
+                <p className={cn("truncate text-sm", c.unread ? "font-bold" : "font-semibold")}>
+                  {staff && c.customer ? c.customer.display_name : c.subject}
                 </p>
                 <span className="shrink-0 text-xs text-muted-foreground">
                   {formatRelative(c.last_message_at)}
                 </span>
               </div>
-              <p className="truncate text-xs text-muted-foreground">
-                {c.role === "seller" ? "Te escribe por" : "Le escribiste por"} «{c.listing.title}»
-              </p>
+              {staff ? (
+                <p className="truncate text-xs text-muted-foreground">
+                  {c.subject}
+                  {c.status === "closed" ? " · Cerrada" : ""}
+                </p>
+              ) : null}
               <div className="mt-0.5 flex items-center gap-2">
                 <p
                   className={cn(
                     "min-w-0 flex-1 truncate text-sm",
-                    c.unread_count ? "font-medium text-foreground" : "text-muted-foreground",
+                    c.unread ? "font-medium text-foreground" : "text-muted-foreground",
                   )}
                 >
+                  {c.last_message_from_staff && !staff ? "Tienda: " : ""}
                   {c.last_message_preview}
                 </p>
-                {c.unread_count ? (
-                  <span className="min-w-5 rounded-full bg-primary px-1.5 text-center text-[11px] leading-5 font-semibold text-primary-foreground tabular">
-                    {c.unread_count > 9 ? "9+" : c.unread_count}
-                    <span className="sr-only"> sin leer</span>
+                {c.unread ? (
+                  <span className="size-2.5 shrink-0 rounded-full bg-primary">
+                    <span className="sr-only">Sin leer</span>
                   </span>
                 ) : null}
               </div>

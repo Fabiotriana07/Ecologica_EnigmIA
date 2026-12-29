@@ -1,5 +1,14 @@
 import type { LucideIcon } from "lucide-react";
-import { Heart, KeyRound, LogOut, Package, Shield, UserRound } from "lucide-react";
+import {
+  Heart,
+  KeyRound,
+  LogOut,
+  MapPin,
+  MessageCircle,
+  Package,
+  Shield,
+  UserRound,
+} from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 
@@ -21,7 +30,9 @@ interface MenuLink {
 }
 
 const USER_MENU_LINKS: MenuLink[] = [
-  { to: "/mis-publicaciones", label: "Mis publicaciones", icon: Package },
+  { to: "/cuenta/pedidos", label: "Mis pedidos", icon: Package },
+  { to: "/cuenta/direcciones", label: "Direcciones", icon: MapPin },
+  { to: "/mensajes", label: "Mensajes", icon: MessageCircle },
   { to: "/favoritos", label: "Favoritos", icon: Heart },
   { to: "/cuenta", label: "Mi cuenta", icon: UserRound },
   { to: "/cuenta/seguridad", label: "Seguridad", icon: KeyRound },

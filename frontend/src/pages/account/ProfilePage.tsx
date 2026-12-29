@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { AccountSection } from "@/app/layouts/AccountLayout";
@@ -9,8 +9,6 @@ import { Spinner } from "@/components/common/States";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { useUpdateProfile } from "@/features/auth/api";
 import { AvatarUploader } from "@/features/profile/AvatarUploader";
 import { useAuth } from "@/features/auth/auth-context";
@@ -37,12 +35,9 @@ export default function ProfilePage() {
       full_name: user?.full_name ?? "",
       display_name: user?.display_name ?? "",
       phone: formatPhoneForInput(user?.phone),
-      show_whatsapp: user?.show_whatsapp ?? false,
-      bio: user?.bio ?? "",
     },
   });
   const { errors, isDirty } = form.formState;
-  const bio = useWatch({ control: form.control, name: "bio" }) ?? "";
 
   if (!user) return null;
 
@@ -53,8 +48,6 @@ export default function ProfilePage() {
         full_name: values.full_name,
         display_name: values.display_name,
         phone: values.phone ? values.phone : null,
-        show_whatsapp: values.show_whatsapp,
-        bio: values.bio,
       });
       toast.success("Perfil actualizado");
     } catch (err) {
@@ -66,8 +59,8 @@ export default function ProfilePage() {
     <div className="space-y-6">
       <title>Mi perfil · Ecológica</title>
       <AccountSection
-        title="Tu perfil público"
-        description="Así te ven quienes visitan tus publicaciones."
+        title="Tu cuenta"
+        description="Tu foto y tu nombre aparecen en tus mensajes con la tienda."
       >
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <UserAvatar name={user.display_name} src={user.avatar_url} className="size-20 text-xl" />
@@ -83,7 +76,7 @@ export default function ProfilePage() {
 
       <AccountSection
         title="Datos personales"
-        description="Tu correo y tu nombre completo no se muestran a otras personas."
+        description="Usamos estos datos para tus pedidos y para contactarte sobre ellos."
       >
         <form onSubmit={onSubmit} noValidate className="space-y-5">
           <FormError message={formError} />
@@ -92,9 +85,9 @@ export default function ProfilePage() {
               <Input autoComplete="name" {...form.register("full_name")} />
             </Field>
             <Field
-              label="Nombre público"
+              label="Cómo te llamamos"
               error={errors.display_name?.message}
-              description="Aparece en tus publicaciones y mensajes."
+              description="Aparece en tus mensajes y, con la inicial del apellido, en tus opiniones."
             >
               <Input autoComplete="nickname" {...form.register("display_name")} />
             </Field>
@@ -106,7 +99,7 @@ export default function ProfilePage() {
             label="Celular"
             optional
             error={errors.phone?.message}
-            description="Solo se usa para el botón de WhatsApp, si lo activas."
+            description="Lo proponemos al crear una dirección de entrega."
           >
             <Input
               type="tel"
@@ -114,38 +107,6 @@ export default function ProfilePage() {
               autoComplete="tel-national"
               placeholder="300 123 4567"
               {...form.register("phone")}
-            />
-          </Field>
-          <Controller
-            control={form.control}
-            name="show_whatsapp"
-            render={({ field }) => (
-              <label className="flex cursor-pointer items-start justify-between gap-4 rounded-lg border p-4">
-                <span>
-                  <span className="block text-sm font-medium">Mostrar botón de WhatsApp</span>
-                  <span className="mt-0.5 block text-sm text-muted-foreground">
-                    Las personas con sesión iniciada podrán escribirte por WhatsApp desde tus
-                    publicaciones.
-                  </span>
-                </span>
-                <Switch
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                  aria-label="Mostrar botón de WhatsApp"
-                />
-              </label>
-            )}
-          />
-          <Field
-            label="Sobre ti"
-            optional
-            error={errors.bio?.message}
-            counter={{ value: bio.length, max: 300 }}
-          >
-            <Textarea
-              rows={3}
-              placeholder="Ej.: Vendo los electrodomésticos de mi casa porque me mudo."
-              {...form.register("bio")}
             />
           </Field>
           <div className="flex justify-end">

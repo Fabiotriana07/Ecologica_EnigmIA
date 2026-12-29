@@ -92,6 +92,8 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** No intentar refrescar la sesión ante un 401 (lo usan los endpoints de auth). */
   skipRefresh?: boolean;
+  /** "text" devuelve el cuerpo sin interpretar (p. ej. un CSV). */
+  responseType?: "json" | "text";
 }
 
 export function buildQuery(query?: Record<string, QueryValue>): string {
@@ -135,7 +137,9 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
   const url = `${API_BASE}${path}${buildQuery(opts.query)}`;
 
   const send = () => {
-    const headers: Record<string, string> = { Accept: "application/json" };
+    const headers: Record<string, string> = {
+      Accept: opts.responseType === "text" ? "*/*" : "application/json",
+    };
     let body: BodyInit | undefined;
     if (opts.formData) {
       body = opts.formData;
@@ -180,6 +184,7 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
   if (!res.ok) throw await toApiError(res);
   if (res.status === 204) return undefined as T;
   const text = await res.text();
+  if (opts.responseType === "text") return text as T;
   return (text ? JSON.parse(text) : undefined) as T;
 }
 

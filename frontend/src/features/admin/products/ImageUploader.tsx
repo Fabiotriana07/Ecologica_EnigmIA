@@ -22,16 +22,33 @@ import { useEffect, useRef, useState, type DragEvent } from "react";
 import { toast } from "sonner";
 
 import { Spinner } from "@/components/common/States";
-import {
-  deleteListingImage,
-  listingKeys,
-  reorderListingImages,
-  uploadListingImage,
-} from "@/features/listings/api";
-import { downscaleImage, validateFile } from "@/features/listings/wizard/image-resize";
-import { errorMessage } from "@/lib/api";
+import { adminKeys } from "@/features/admin/api";
+import { downscaleImage, validateFile } from "@/lib/image-resize";
+import { api, errorMessage, uploadWithProgress } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import type { ListingImage, OwnerListing } from "@/types";
+import type { AdminProduct, ProductImage } from "@/types";
+
+function uploadProductImage(
+  productId: number,
+  file: Blob,
+  filename: string,
+  onProgress?: (fraction: number) => void,
+) {
+  const form = new FormData();
+  form.append("file", file, filename);
+  return uploadWithProgress<ProductImage>(`/admin/products/${productId}/images`, form, onProgress);
+}
+
+function deleteProductImage(productId: number, imageId: number) {
+  return api<void>(`/admin/products/${productId}/images/${imageId}`, { method: "DELETE" });
+}
+
+function reorderProductImages(productId: number, imageIds: number[]) {
+  return api<ProductImage[]>(`/admin/products/${productId}/images/order`, {
+    method: "PUT",
+    body: { image_ids: imageIds },
+  });
+}
 
 interface PendingUpload {
   id: string;
@@ -50,7 +67,7 @@ function SortableTile({
   onMakeCover,
   disabled,
 }: {
-  image: ListingImage;
+  image: ProductImage;
   index: number;
   onDelete: () => void;
   onMakeCover: () => void;
@@ -121,11 +138,11 @@ function SortableTile({
 }
 
 export function ImageUploader({
-  listing,
+  product,
   invalid,
   onUploadingChange,
 }: {
-  listing: OwnerListing;
+  product: AdminProduct;
   invalid?: boolean;
   /** Avisa si hay fotos subiendo (para no avanzar de paso a medias). */
   onUploadingChange?: (uploading: boolean) => void;
@@ -135,7 +152,7 @@ export function ImageUploader({
   const [pending, setPending] = useState<PendingUpload[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
-  const images = listing.images;
+  const images = product.images;
   const uploading = pending.some((p) => !p.error);
   const slots = MAX_IMAGES - images.length - pending.filter((p) => !p.error).length;
 
@@ -149,21 +166,21 @@ export function ImageUploader({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  function setImages(next: ListingImage[]) {
-    qc.setQueryData<OwnerListing>(listingKeys.mineDetail(listing.id), (old) =>
+  function setImages(next: ProductImage[]) {
+    qc.setQueryData<AdminProduct>(adminKeys.product(product.id), (old) =>
       old ? { ...old, images: next } : old,
     );
   }
 
   async function refresh() {
-    await qc.invalidateQueries({ queryKey: listingKeys.mineDetail(listing.id) });
-    void qc.invalidateQueries({ queryKey: [...listingKeys.mine(), "list"] });
+    await qc.invalidateQueries({ queryKey: adminKeys.product(product.id) });
+    void qc.invalidateQueries({ queryKey: adminKeys.all });
   }
 
   async function uploadOne(item: PendingUpload) {
     try {
       const { blob, name } = await downscaleImage(item.file);
-      await uploadListingImage(listing.id, blob, name, (fraction) =>
+      await uploadProductImage(product.id, blob, name, (fraction) =>
         setPending((list) =>
           list.map((p) => (p.id === item.id ? { ...p, progress: fraction } : p)),
         ),
@@ -207,16 +224,16 @@ export function ImageUploader({
     for (const item of items) await uploadOne(item);
   }
 
-  async function persistOrder(next: ListingImage[], previous: ListingImage[]) {
+  async function persistOrder(next: ProductImage[], previous: ProductImage[]) {
     setImages(next);
     setBusy(true);
     try {
-      const saved = await reorderListingImages(
-        listing.id,
+      const saved = await reorderProductImages(
+        product.id,
         next.map((i) => i.id),
       );
       setImages(saved);
-      void qc.invalidateQueries({ queryKey: [...listingKeys.mine(), "list"] });
+      void qc.invalidateQueries({ queryKey: adminKeys.all });
     } catch (err) {
       setImages(previous);
       toast.error(errorMessage(err, "No pudimos guardar el orden."));
@@ -234,11 +251,11 @@ export function ImageUploader({
     void persistOrder(arrayMove(images, from, to), images);
   }
 
-  async function onDelete(image: ListingImage) {
+  async function onDelete(image: ProductImage) {
     const previous = images;
     setImages(images.filter((i) => i.id !== image.id));
     try {
-      await deleteListingImage(listing.id, image.id);
+      await deleteProductImage(product.id, image.id);
       await refresh();
     } catch (err) {
       setImages(previous);
@@ -257,10 +274,7 @@ export function ImageUploader({
       {images.length || pending.length ? (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={images.map((i) => i.id)} strategy={rectSortingStrategy}>
-            <ul
-              className="grid grid-cols-3 gap-2.5 sm:grid-cols-4"
-              aria-label="Fotos de la publicación"
-            >
+            <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4" aria-label="Fotos del producto">
               {images.map((image, index) => (
                 <SortableTile
                   key={image.id}

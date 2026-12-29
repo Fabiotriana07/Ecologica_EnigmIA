@@ -50,7 +50,7 @@ export default function VerifyEmailPage() {
         </h1>
         <p className="mt-2 text-muted-foreground">
           {ok
-            ? "Ya puedes publicar tus aparatos y conversar con otras personas."
+            ? "Ya puedes comprar y seguir tus pedidos."
             : token
               ? errorMessage(verification.error, "El enlace no es válido o ya venció.")
               : "El enlace está incompleto."}
@@ -58,7 +58,7 @@ export default function VerifyEmailPage() {
         <div className="mt-6 flex flex-col gap-2">
           {ok ? (
             <Button asChild size="lg">
-              <Link to="/vender">Publicar mi primer aparato</Link>
+              <Link to="/explorar">Ver productos</Link>
             </Button>
           ) : (
             <Button asChild size="lg">

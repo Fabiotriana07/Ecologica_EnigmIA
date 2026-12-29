@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Spinner } from "@/components/common/States";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/auth-context";
-import { downscaleImage, validateFile } from "@/features/listings/wizard/image-resize";
+import { downscaleImage, validateFile } from "@/lib/image-resize";
 import { api, errorMessage, uploadWithProgress } from "@/lib/api";
 import type { UserMe } from "@/types";
 

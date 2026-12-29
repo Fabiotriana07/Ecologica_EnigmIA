@@ -107,8 +107,9 @@ function DeleteAccountDialog() {
         <AlertDialogHeader>
           <AlertDialogTitle>¿Eliminar tu cuenta?</AlertDialogTitle>
           <AlertDialogDescription>
-            Borraremos tus datos personales y tus publicaciones dejarán de verse. Tus ventas y
-            reseñas se conservan de forma anónima. Esta acción no se puede deshacer.
+            Borraremos tus datos personales y tus direcciones, y cancelaremos los pedidos que sigan
+            sin pagar. Tus compras y reseñas se conservan de forma anónima. Esta acción no se puede
+            deshacer.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <Field label="Escribe tu contraseña para confirmar" error={error ?? undefined}>

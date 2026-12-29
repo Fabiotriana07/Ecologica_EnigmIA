@@ -1,7 +1,7 @@
 import { SendHorizontal } from "lucide-react";
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
-import { QUICK_REPLIES } from "@/lib/constants";
+import { QUICK_QUESTIONS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 export function QuickReplies({
@@ -13,7 +13,7 @@ export function QuickReplies({
 }) {
   return (
     <div className={cn("flex flex-wrap gap-2", className)} aria-label="Respuestas rápidas">
-      {QUICK_REPLIES.map((text) => (
+      {QUICK_QUESTIONS.map((text) => (
         <button
           key={text}
           type="button"

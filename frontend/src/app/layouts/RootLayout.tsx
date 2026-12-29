@@ -4,6 +4,7 @@ import { BottomNav } from "@/components/layout/BottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { VerifyEmailBanner } from "@/components/layout/VerifyEmailBanner";
+import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { PendingFavorite } from "@/features/favorites/PendingFavorite";
 import { useCounters } from "@/features/notifications/api";
 
@@ -24,6 +25,7 @@ export function RootLayout() {
       </main>
       <Footer />
       <BottomNav unreadMessages={counters.data?.unread_messages ?? 0} />
+      <WhatsAppButton />
       <ScrollRestoration />
       <PendingFavorite />
     </div>

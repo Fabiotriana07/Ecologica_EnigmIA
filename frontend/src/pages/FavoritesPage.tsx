@@ -6,7 +6,7 @@ import { EmptyState, ErrorState, PageHeader } from "@/components/common/States";
 import { Button } from "@/components/ui/button";
 import { useMyFavorites } from "@/features/favorites/api";
 import { renderFavorite } from "@/features/favorites/favorite-action";
-import { ListingGrid } from "@/features/listings/components/ListingGrid";
+import { ProductGrid } from "@/features/products/components/ProductGrid";
 import { pluralize } from "@/lib/format";
 
 export default function FavoritesPage() {
@@ -21,7 +21,7 @@ export default function FavoritesPage() {
         title="Mis favoritos"
         description={
           query.data?.total
-            ? `${pluralize(query.data.total, "publicación guardada", "publicaciones guardadas")}. Te avisamos si baja el precio.`
+            ? `${pluralize(query.data.total, "producto guardado", "productos guardados")}. Te avisamos si baja el precio o vuelve a estar disponible.`
             : "Guarda lo que te interesa y te avisamos si baja de precio."
         }
       />
@@ -31,16 +31,16 @@ export default function FavoritesPage() {
         <EmptyState
           icon={Heart}
           title="Aún no tienes favoritos"
-          description="Toca el corazón en una publicación para guardarla aquí."
+          description="Toca el corazón en un producto para guardarlo aquí."
           action={
             <Button asChild>
-              <Link to="/explorar">Explorar publicaciones</Link>
+              <Link to="/explorar">Explorar productos</Link>
             </Button>
           }
         />
       ) : (
         <>
-          <ListingGrid
+          <ProductGrid
             items={query.data?.items}
             loading={query.isPending}
             dimmed={query.isPlaceholderData}

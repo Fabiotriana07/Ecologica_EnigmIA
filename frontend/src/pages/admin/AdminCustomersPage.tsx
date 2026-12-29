@@ -22,13 +22,26 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAuth } from "@/features/auth/auth-context";
-import { adminApi, useAdminAction, useAdminUsers } from "@/features/admin/api";
+import {
+  adminApi,
+  useAdminAction,
+  useAdminCustomers,
+  useCustomerOrders,
+} from "@/features/admin/api";
 import { FilterTabs, ReasonDialog, SearchInput } from "@/features/admin/components";
 import { errorMessage } from "@/lib/api";
-import { formatDate, formatNumber } from "@/lib/format";
-import { profilePath } from "@/lib/paths";
+import { formatDate, formatNumber, formatPrice } from "@/lib/format";
+import { adminOrderPath } from "@/lib/paths";
 import { cn } from "@/lib/utils";
-import type { AdminUser } from "@/types";
+import { OrderStatusBadge } from "@/features/products/components/badges";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import type { AdminCustomer } from "@/types";
 
 const STATUS = {
   active: { label: "Activa", tone: "bg-cond-like-new-bg text-cond-like-new-fg" },
@@ -36,13 +49,14 @@ const STATUS = {
   deleted: { label: "Eliminada", tone: "bg-muted text-muted-foreground" },
 } as const;
 
-export default function AdminUsersPage() {
+export default function AdminCustomersPage() {
   const { user: me } = useAuth();
   const [status, setStatus] = useState<"active" | "suspended" | "deleted" | "">("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-  const [suspending, setSuspending] = useState<AdminUser | null>(null);
-  const query = useAdminUsers({ status: status || undefined, q: q || undefined, page });
+  const [suspending, setSuspending] = useState<AdminCustomer | null>(null);
+  const [viewing, setViewing] = useState<AdminCustomer | null>(null);
+  const query = useAdminCustomers({ status: status || undefined, q: q || undefined, page });
   const suspend = useAdminAction(adminApi.suspendUser);
   const reactivate = useAdminAction(adminApi.reactivateUser);
   const setRole = useAdminAction(adminApi.setRole);
@@ -59,7 +73,7 @@ export default function AdminUsersPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold md:text-3xl">Usuarios</h1>
+        <h1 className="text-2xl font-bold md:text-3xl">Clientes</h1>
         <p className="mt-1 text-muted-foreground">Cuentas, roles y suspensiones.</p>
       </div>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -104,8 +118,8 @@ export default function AdminUsersPage() {
                 <TableRow>
                   <TableHead>Usuario</TableHead>
                   <TableHead className="hidden md:table-cell">Desde</TableHead>
-                  <TableHead className="hidden text-right sm:table-cell">Activas</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">Reputación</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">Pedidos</TableHead>
+                  <TableHead className="hidden text-right lg:table-cell">Total comprado</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead className="text-right">
                     <span className="sr-only">Acciones</span>
@@ -120,12 +134,13 @@ export default function AdminUsersPage() {
                         <UserAvatar name={u.display_name} className="size-8 text-xs" />
                         <div className="min-w-0">
                           <p className="flex items-center gap-1.5 font-medium">
-                            <Link
-                              to={profilePath(u.id)}
-                              className="max-w-[9rem] truncate hover:underline sm:max-w-[14rem]"
+                            <button
+                              type="button"
+                              onClick={() => setViewing(u)}
+                              className="max-w-[9rem] cursor-pointer truncate text-left hover:underline sm:max-w-[14rem]"
                             >
                               {u.display_name}
-                            </Link>
+                            </button>
                             {u.role === "admin" ? (
                               <ShieldCheck
                                 className="size-4 text-primary"
@@ -148,10 +163,10 @@ export default function AdminUsersPage() {
                       {formatDate(u.created_at, { day: undefined })}
                     </TableCell>
                     <TableCell className="hidden text-right tabular sm:table-cell">
-                      {formatNumber(u.active_listings)}
+                      {formatNumber(u.orders_count)}
                     </TableCell>
                     <TableCell className="hidden text-right tabular lg:table-cell">
-                      {u.rating_count ? `${u.rating_avg.toFixed(1)} (${u.rating_count})` : "—"}
+                      {u.total_spent ? formatPrice(u.total_spent) : "—"}
                     </TableCell>
                     <TableCell>
                       <span
@@ -230,12 +245,17 @@ export default function AdminUsersPage() {
           <Pagination page={query.data.page} pages={query.data.pages} onChange={setPage} />
         </>
       )}
+      <Sheet open={viewing !== null} onOpenChange={(o) => !o && setViewing(null)}>
+        <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+          {viewing ? <CustomerSheet customer={viewing} /> : null}
+        </SheetContent>
+      </Sheet>
       {suspending ? (
         <ReasonDialog
           open
           onOpenChange={(o) => !o && setSuspending(null)}
           title={`Suspender a ${suspending.display_name}`}
-          description="Se cerrarán sus sesiones y sus publicaciones dejarán de verse mientras dure la suspensión."
+          description="Se cerrarán sus sesiones y no podrá comprar mientras dure la suspensión."
           confirmLabel="Suspender"
           pending={suspend.isPending}
           onConfirm={async (reason) => {
@@ -245,5 +265,64 @@ export default function AdminUsersPage() {
         />
       ) : null}
     </div>
+  );
+}
+
+function CustomerSheet({ customer }: { customer: AdminCustomer }) {
+  const orders = useCustomerOrders(customer.id);
+  return (
+    <>
+      <SheetHeader>
+        <SheetTitle>{customer.full_name}</SheetTitle>
+        <SheetDescription>
+          {customer.email}
+          {customer.phone ? ` · ${customer.phone}` : ""}
+        </SheetDescription>
+      </SheetHeader>
+      <div className="space-y-4 px-4 pb-6 text-sm">
+        <dl className="grid grid-cols-2 gap-3">
+          <div className="rounded-lg border p-3">
+            <dt className="text-muted-foreground">Pedidos pagados</dt>
+            <dd className="text-lg font-semibold tabular">{formatNumber(customer.orders_count)}</dd>
+          </div>
+          <div className="rounded-lg border p-3">
+            <dt className="text-muted-foreground">Total comprado</dt>
+            <dd className="text-lg font-semibold tabular">{formatPrice(customer.total_spent)}</dd>
+          </div>
+        </dl>
+        <p className="text-muted-foreground">
+          Cliente desde {formatDate(customer.created_at)}
+          {customer.email_verified ? " · correo verificado" : " · correo sin verificar"}
+        </p>
+        <h3 className="font-semibold">Pedidos</h3>
+        {orders.isPending ? (
+          <Spinner />
+        ) : orders.data?.length ? (
+          <ul className="divide-y rounded-lg border">
+            {orders.data.map((o) => (
+              <li key={o.code}>
+                <Link
+                  to={adminOrderPath(o.code)}
+                  className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-muted/50"
+                >
+                  <span>
+                    <span className="font-medium">{o.code}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {formatDate(o.created_at)}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <OrderStatusBadge status={o.status} />
+                    <span className="tabular">{formatPrice(o.total)}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted-foreground">Aún no tiene pedidos.</p>
+        )}
+      </div>
+    </>
   );
 }

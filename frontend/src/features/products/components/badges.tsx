@@ -4,14 +4,20 @@ import {
   CONDITION_LABELS,
   FUNCTIONAL_LABELS,
   FUNCTIONAL_SHORT_LABELS,
-  LISTING_STATUS_LABELS,
+  ORDER_STATUS_LABELS,
+  PRODUCT_STATUS_LABELS,
   type Condition,
   type FunctionalStatus,
-  type ListingStatus,
+  type ProductStatus,
 } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import type { OrderStatus } from "@/types";
+
+const PILL =
+  "inline-flex items-center rounded-full px-2.5 py-1 text-xs leading-none font-semibold whitespace-nowrap";
 
 const CONDITION_STYLES: Record<Condition, string> = {
+  new: "bg-primary text-primary-foreground",
   like_new: "bg-cond-like-new-bg text-cond-like-new-fg",
   good: "bg-cond-good-bg text-cond-good-fg",
   fair: "bg-cond-fair-bg text-cond-fair-fg",
@@ -27,17 +33,7 @@ export function ConditionBadge({
 }) {
   if (!condition || !(condition in CONDITION_LABELS)) return null;
   const c = condition as Condition;
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-1 text-xs leading-none font-semibold whitespace-nowrap",
-        CONDITION_STYLES[c],
-        className,
-      )}
-    >
-      {CONDITION_LABELS[c]}
-    </span>
-  );
+  return <span className={cn(PILL, CONDITION_STYLES[c], className)}>{CONDITION_LABELS[c]}</span>;
 }
 
 const FUNCTIONAL_ICON = {
@@ -72,28 +68,61 @@ export function FunctionalBadge({
   );
 }
 
-const STATUS_STYLES: Record<ListingStatus, string> = {
+const PRODUCT_STATUS_STYLES: Record<ProductStatus, string> = {
   draft: "bg-muted text-muted-foreground",
   active: "bg-cond-like-new-bg text-cond-like-new-fg",
-  paused: "bg-cond-parts-bg text-cond-parts-fg",
-  reserved: "bg-cond-fair-bg text-cond-fair-fg",
-  sold: "bg-cond-good-bg text-cond-good-fg",
-  expired: "bg-cond-parts-bg text-cond-parts-fg",
-  hidden: "bg-destructive/10 text-destructive",
-  deleted: "bg-muted text-muted-foreground",
+  archived: "bg-cond-parts-bg text-cond-parts-fg",
 };
 
-export function StatusBadge({ status, className }: { status: string; className?: string }) {
-  const s = status as ListingStatus;
+export function ProductStatusBadge({ status, className }: { status: string; className?: string }) {
+  const s = status as ProductStatus;
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-1 text-xs leading-none font-semibold whitespace-nowrap",
-        STATUS_STYLES[s] ?? STATUS_STYLES.draft,
-        className,
-      )}
-    >
-      {LISTING_STATUS_LABELS[s] ?? status}
+    <span className={cn(PILL, PRODUCT_STATUS_STYLES[s] ?? PRODUCT_STATUS_STYLES.draft, className)}>
+      {PRODUCT_STATUS_LABELS[s] ?? status}
+    </span>
+  );
+}
+
+const ORDER_STATUS_STYLES: Record<OrderStatus, string> = {
+  pending_payment: "bg-highlight/20 text-highlight-foreground",
+  paid: "bg-cond-good-bg text-cond-good-fg",
+  preparing: "bg-cond-good-bg text-cond-good-fg",
+  shipped: "bg-cond-fair-bg text-cond-fair-fg",
+  delivered: "bg-cond-like-new-bg text-cond-like-new-fg",
+  cancelled: "bg-muted text-muted-foreground",
+};
+
+export function OrderStatusBadge({ status, className }: { status: string; className?: string }) {
+  const s = status as OrderStatus;
+  return (
+    <span className={cn(PILL, ORDER_STATUS_STYLES[s] ?? "bg-muted", className)}>
+      {ORDER_STATUS_LABELS[s] ?? status}
+    </span>
+  );
+}
+
+/** «Disponible», «Últimas N unidades» o «Agotado». */
+export function StockBadge({
+  stock,
+  inStock,
+  className,
+}: {
+  stock: number;
+  inStock: boolean;
+  className?: string;
+}) {
+  if (!inStock)
+    return <span className={cn(PILL, "bg-muted text-muted-foreground", className)}>Agotado</span>;
+  if (stock <= 2) {
+    return (
+      <span className={cn(PILL, "bg-highlight/20 text-highlight-foreground", className)}>
+        {stock === 1 ? "Última unidad" : `Últimas ${stock} unidades`}
+      </span>
+    );
+  }
+  return (
+    <span className={cn(PILL, "bg-cond-like-new-bg text-cond-like-new-fg", className)}>
+      Disponible
     </span>
   );
 }

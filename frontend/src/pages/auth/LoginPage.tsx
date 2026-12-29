@@ -41,7 +41,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Te damos la bienvenida"
-      description="Ingresa para publicar, guardar favoritos y conversar con vendedores."
+      description="Ingresa para comprar, seguir tus pedidos y guardar favoritos."
       footer={
         <>
           ¿No tienes cuenta?{" "}

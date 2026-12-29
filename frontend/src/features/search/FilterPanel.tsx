@@ -7,16 +7,12 @@ import { CategoryIcon } from "@/components/common/CategoryIcon";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { useCity } from "@/features/browse/api";
 import { findCategory, schemaOf, useCategories } from "@/features/catalog/api";
-import { CityCombobox } from "@/features/listings/components/CityCombobox";
-import type { ListingFilters } from "@/features/search/filters";
+import type { ProductFilters } from "@/features/search/filters";
 import {
   CONDITION_LABELS,
-  DELIVERY_LABELS,
   FUNCTIONAL_LABELS,
   type Condition,
-  type DeliveryOption,
   type FunctionalStatus,
 } from "@/lib/constants";
 import { formatThousands, parseDigits } from "@/lib/format";
@@ -202,8 +198,8 @@ export function FilterPanel({
   categoryLinks = true,
   className,
 }: {
-  filters: ListingFilters;
-  onChange: (patch: Partial<ListingFilters>) => void;
+  filters: ProductFilters;
+  onChange: (patch: Partial<ProductFilters>) => void;
   /** En escritorio la categoría navega a /categoria/:slug; en el sheet se aplica al final. */
   categoryLinks?: boolean;
   className?: string;
@@ -214,7 +210,6 @@ export function FilterPanel({
   const group = current ? (current.parent ?? current.category) : null;
   const schema = schemaOf(leaf);
   const filterable = schema.fields.filter((f) => f.filterable);
-  const { data: city } = useCity(filters.city_id);
 
   const categoryItem = (slug: string | undefined, label: string, icon?: string, depth = 0) => {
     const active = filters.category === slug;
@@ -289,24 +284,6 @@ export function FilterPanel({
         />
       </Section>
 
-      <Section title="Ubicación">
-        <CityCombobox
-          value={city ?? null}
-          placeholder="Todas las ciudades"
-          label="Ciudad"
-          onChange={(c) => onChange({ city_id: c?.id, department_id: undefined })}
-        />
-        {filters.city_id ? (
-          <button
-            type="button"
-            className="mt-2 cursor-pointer text-sm font-medium text-primary hover:underline"
-            onClick={() => onChange({ city_id: undefined })}
-          >
-            Quitar ciudad
-          </button>
-        ) : null}
-      </Section>
-
       {filterable.length ? (
         <Section title="Características">
           <div className="space-y-4">
@@ -342,22 +319,27 @@ export function FilterPanel({
         />
       </Section>
 
-      <Section title="Entrega">
-        <CheckList<DeliveryOption>
-          name="delivery"
-          options={DELIVERY_LABELS}
-          selected={filters.delivery}
-          onChange={(delivery) => onChange({ delivery })}
-        />
-      </Section>
-
       <Section title="Más filtros">
         <div className="space-y-3">
           <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
-            Precio negociable
+            Solo disponibles
             <Switch
-              checked={Boolean(filters.negotiable)}
-              onCheckedChange={(v) => onChange({ negotiable: v || undefined })}
+              checked={Boolean(filters.in_stock)}
+              onCheckedChange={(v) => onChange({ in_stock: v || undefined })}
+            />
+          </label>
+          <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
+            En oferta
+            <Switch
+              checked={Boolean(filters.on_sale)}
+              onCheckedChange={(v) => onChange({ on_sale: v || undefined })}
+            />
+          </label>
+          <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">
+            Destacados
+            <Switch
+              checked={Boolean(filters.featured)}
+              onCheckedChange={(v) => onChange({ featured: v || undefined })}
             />
           </label>
           <label className="flex cursor-pointer items-center justify-between gap-3 text-sm">

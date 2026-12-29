@@ -1,12 +1,12 @@
-import { MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
+import { PackageSearch, ShieldCheck, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { LogoMark } from "@/components/common/Logo";
 
 const points = [
-  { icon: Sparkles, text: "Publica gratis en menos de 3 minutos, desde tu celular." },
-  { icon: MessageCircle, text: "Conversa y recibe ofertas sin salir de Ecológica." },
-  { icon: ShieldCheck, text: "Reseñas que solo dejan personas que compraron de verdad." },
+  { icon: Truck, text: "Compra en línea y recibe en la puerta de tu casa." },
+  { icon: PackageSearch, text: "Sigue cada pedido paso a paso, desde el pago hasta la entrega." },
+  { icon: ShieldCheck, text: "Aparatos revisados, con garantía y reseñas de compradores reales." },
 ];
 
 export function AuthShell({

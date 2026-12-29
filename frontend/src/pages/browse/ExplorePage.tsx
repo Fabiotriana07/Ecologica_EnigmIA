@@ -1,4 +1,4 @@
-import { SearchX, SlidersHorizontal } from "lucide-react";
+import { SearchX, SlidersHorizontal, Tag } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
@@ -29,10 +29,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { useListings } from "@/features/browse/api";
+import { useProducts } from "@/features/products/api";
 import { findCategory, useCategories } from "@/features/catalog/api";
 import { renderFavorite } from "@/features/favorites/favorite-action";
-import { ListingGrid } from "@/features/listings/components/ListingGrid";
+import { ProductGrid } from "@/features/products/components/ProductGrid";
 import { ActiveFilterChips } from "@/features/search/ActiveFilterChips";
 import { FilterPanel } from "@/features/search/FilterPanel";
 import {
@@ -40,7 +40,7 @@ import {
   EMPTY_FILTERS,
   filtersToSearchParams,
   parseFilters,
-  type ListingFilters,
+  type ProductFilters,
 } from "@/features/search/filters";
 import { ApiError } from "@/lib/api";
 import { SORT_LABELS, type SortOption } from "@/lib/constants";
@@ -52,22 +52,22 @@ export default function ExplorePage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const filters = useMemo(() => parseFilters(params, slug), [params, slug]);
-  const query = useListings(filters);
+  const query = useProducts(filters);
   const { data: tree } = useCategories();
   const found = findCategory(tree, { slug });
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [draft, setDraft] = useState<ListingFilters>(filters);
+  const [draft, setDraft] = useState<ProductFilters>(filters);
 
   if (slug && tree && !found) return <NotFoundPage />;
   if (query.error instanceof ApiError && query.error.status === 404) return <NotFoundPage />;
 
-  function pathFor(category: string | undefined, next: ListingFilters) {
+  function pathFor(category: string | undefined, next: ProductFilters) {
     const qs = filtersToSearchParams(next).toString();
     const base = category ? `/categoria/${category}` : "/explorar";
     return qs ? `${base}?${qs}` : base;
   }
 
-  function apply(next: ListingFilters) {
+  function apply(next: ProductFilters) {
     if (next.category !== slug) {
       navigate(pathFor(next.category, { ...next, attrs: {} }));
       return;
@@ -75,7 +75,7 @@ export default function ExplorePage() {
     setParams(filtersToSearchParams(next));
   }
 
-  function update(patch: Partial<ListingFilters>) {
+  function update(patch: Partial<ProductFilters>) {
     apply({ ...filters, ...patch, page: patch.page ?? 1 });
   }
 
@@ -87,15 +87,18 @@ export default function ExplorePage() {
   const category = found?.category;
   const parent = found?.parent;
   const data = query.data;
+  const onlyOffers = Boolean(filters.on_sale && !filters.q && !category);
   const title = filters.q
     ? `Resultados para «${filters.q}»`
     : category
       ? category.name
-      : "Explorar publicaciones";
+      : onlyOffers
+        ? "Ofertas"
+        : "Todos los productos";
 
   return (
     <div className="container-page pb-12">
-      <title>{`${category ? `${category.name} usados` : filters.q ? filters.q : "Explorar"} · Ecológica`}</title>
+      <title>{`${category ? category.name : filters.q ? filters.q : onlyOffers ? "Ofertas" : "Productos"} · Ecológica`}</title>
 
       <header className="pt-6 pb-5 md:pt-8">
         {category ? (
@@ -124,6 +127,11 @@ export default function ExplorePage() {
           </Breadcrumb>
         ) : null}
         <div className="flex items-center gap-3">
+          {onlyOffers ? (
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-destructive text-white">
+              <Tag className="size-6" strokeWidth={1.75} aria-hidden="true" />
+            </span>
+          ) : null}
           {category ? (
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
               <CategoryIcon
@@ -203,7 +211,7 @@ export default function ExplorePage() {
               title={
                 filters.q
                   ? `No encontramos resultados para «${filters.q}»`
-                  : "No hay publicaciones con estos filtros"
+                  : "No hay productos con estos filtros"
               }
               description="Prueba con menos filtros, otra palabra o una categoría más general."
               action={
@@ -216,14 +224,14 @@ export default function ExplorePage() {
                   </Button>
                 ) : (
                   <Button asChild>
-                    <Link to="/vender">Publica el primero</Link>
+                    <Link to="/explorar">Ver todo el catálogo</Link>
                   </Button>
                 )
               }
             />
           ) : (
             <>
-              <ListingGrid
+              <ProductGrid
                 items={data?.items}
                 loading={query.isPending}
                 dimmed={query.isPlaceholderData}
